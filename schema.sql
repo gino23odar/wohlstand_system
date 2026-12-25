@@ -70,3 +70,12 @@ CREATE TABLE IF NOT EXISTS catalog(
  origin TEXT NOT NULL, stance TEXT NOT NULL, risk TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS catalog_scope ON catalog(scope,active,id);
 CREATE INDEX IF NOT EXISTS catalog_active ON catalog(active,id);
+
+-- One local balance sheet per date and one cash-flow entry per month.
+-- Source amounts and rates are decimal strings. Only record references enter events.
+CREATE TABLE IF NOT EXISTS finance_record(
+  kind TEXT NOT NULL CHECK(kind IN ('balance', 'flow')),
+  period TEXT NOT NULL,
+  payload TEXT NOT NULL CHECK(json_valid(payload)),
+  PRIMARY KEY(kind, period)
+) WITHOUT ROWID;

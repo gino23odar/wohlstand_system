@@ -63,7 +63,7 @@ const Life = (() => {
         </section><small>Profile data stays on this device and is excluded from AI prompts.</small></div></div></div>`;
   }
 
-  function open(action, key) {
+  function open(action, key, linkWealth=false) {
     const {profile:p, areas, today} = view;
     const hidden = `<input type="hidden" name="key" value="${h(key)}">`;
     if (action === 'life-settings') {
@@ -76,15 +76,32 @@ const Life = (() => {
       const measure = 'type="number" step="0.0001"';
       modal(areas[key], hidden + field('weight','Weight · 1 to 10',p.weights[key],'required type="number" min="1" max="10"')+
         '<hr><h3>Measurable objective</h3>'+
+        (key === 'wealth' ? `<label class="check"><input name="linked" type="checkbox" ${linkWealth || p.wealth_source === 'net_worth' ? 'checked':''}>Use latest net worth from Finance</label>
+          <p class="callout" id="link-note">Set a minimum target in PEN. Saving replaces the manual wealth measure with net worth. If no balance exists, the reading stays blank.</p>` : '')+
+        '<div class="stack" id="manual-measure">'+
         field('label','What do you want to measure?',o.label,'maxlength="100" placeholder="Optional"')+
         '<div class="two">'+field('unit','Unit',o.unit,'maxlength="24" placeholder="Hours per week"')+
         select('direction','Aim for',opt('at_least','At least',o.direction)+opt('at_most','At most',o.direction))+'</div>'+
-        '<div class="two">'+field('current','Current reading',o.current,measure)+field('target','Target',o.target,measure)+'</div>'+
+        field('current','Current reading',o.current,measure)+'</div>'+
+        field('target',key==='wealth'?'Target · PEN if linked':'Target',o.target,measure)+
         field('limit','Protective limit · optional',o.limit,measure)+
-        '<small>Use a minimum for “at least” and a maximum for “at most”. A missing reading also triggers protection. Leave all measurement fields blank to use weight alone.</small>'+
+        '<small>Use a minimum for “at least” and a maximum for “at most”. A missing reading with a limit triggers protection. Clear the measurement to use weight alone.</small>'+
         (p.objectives[key] ? btn('Clear measurement fields','life-clear') : ''),save('Save area'),action);
+      if (key === 'wealth') {
+        const f = $('#modalForm').elements;
+        const toggle = () => {
+          $('#manual-measure').hidden = f.linked.checked;
+          $('#link-note').hidden = !f.linked.checked;
+          if (f.linked.checked && o.unit && (o.unit !== 'PEN' || o.direction !== 'at_least')) {
+            f.target.value = ''; f.limit.value = '';
+          }
+        };
+        f.linked.addEventListener('change',toggle);
+        toggle();
+      }
     } else if (action === 'life-clear') {
       const fields = $('#modalForm').elements;
+      if (fields.linked && fields.linked.checked) fields.linked.click();
       for (const k of ['label','unit','current','target','limit']) fields[k].value = '';
     } else if (action === 'life-link') {
       const selected = p.links[key];
@@ -107,7 +124,12 @@ const Life = (() => {
       Object.assign(profile,{name:v.name,purpose:v.purpose,minutes:v.minutes === '' ? null : +v.minutes});
     } else if (action === 'life-area') {
       profile.weights[v.key] = +v.weight;
-      if ([v.label,v.unit,v.current,v.target,v.limit].some(Boolean)) {
+      if (v.key === 'wealth') profile.wealth_source = v.linked ? 'net_worth' : 'manual';
+      if (v.linked) {
+        if (!v.target) throw Error('Set a net worth target in PEN.');
+        profile.objectives.wealth = {label:'Net worth',unit:'PEN',current:null,target:v.target,
+          limit:v.limit || null,direction:'at_least'};
+      } else if ([v.label,v.unit,v.current,v.target,v.limit].some(Boolean)) {
         if (!v.label.trim() || !v.unit.trim() || !v.target) throw Error('Add a measure, unit and target.');
         profile.objectives[v.key] = {label:v.label,unit:v.unit,current:v.current || null,target:v.target,
           limit:v.limit || null,direction:v.direction};

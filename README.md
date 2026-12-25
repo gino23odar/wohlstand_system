@@ -1,6 +1,6 @@
 # Wohlstand
 
-A personal, single-user application that links source passages to a decision, a roadmap and a seven-day agenda. Nothing needs a paid provider. Start with the fictional example in a separate data directory.
+A personal, single-user application that links source passages to a decision, a roadmap and a seven-day agenda. Track your finances and adjust the week around your life priorities. Nothing needs a paid provider. Start with the fictional example in a separate data directory.
 
 ## Windows 11
 
@@ -65,6 +65,10 @@ The in-app Load sample project button populates whichever empty workspace is ope
 
 Open **Profile** to edit the ten life areas and link roadmap goals. Set a measurable target and a minimum or maximum you want to protect. You can cap how many minutes the next seven days may contain or explicitly authorize an intensive period. Review the resulting order in **Week**. See [how adaptive planning works](docs/Adaptive-planning.md) for the formula and a walkthrough.
 
+## Track your finances
+
+Open **Finance** to record a balance sheet or a month of income and expenses. Enter PEN, USD or both and supply your own rate when using dollars. The dashboard shows net worth, changes, liquid funds, cash flow, savings rate and runway. You can link net worth to a profile target. [Finance walkthrough and formulas](docs/Finance.md)
+
 ## Optional AI
 
 **No provider** is the default. All accepted information and deterministic calculations are local. Neither background worker jobs nor full rebuilds send prompts to language models.
@@ -77,7 +81,7 @@ Open **Profile** to edit the ten life areas and link roadmap goals. Set a measur
 
 ## Files, privacy and recovery
 
-The default folder is `~/.research-planner` or `%USERPROFILE%\.research-planner`. Demo data is in its `demo` subfolder. The SQLite database retains extracted text, accepted revisions, schedules, completions, job rows and events. It does not keep the original PDF binary. Keep original files and use local disk encryption where appropriate. Nothing is automatically deleted. Monitor free space.
+The default folder is `~/.research-planner` or `%USERPROFILE%\.research-planner`. Demo data is in its `demo` subfolder. The SQLite database retains extracted text, accepted revisions, schedules, completions, job rows, events, profile and financial records. It does not keep the original PDF binary. Keep original files and use local disk encryption where appropriate. Nothing is automatically deleted. Monitor free space.
 
 Stop the app before copying `planner.sqlite3` and any matching `-wal` and `-shm` files for a backup. Keep them together. Restore to a separate folder and use `--data` to verify the backup. Do not share or commit this folder. The separate account file `chatgpt-session.bin` uses Windows user protection on Windows and owner-only file permissions on Linux. On Linux, the credential file is not encrypted by the app. Exclude it from portable backups and sign in again after a move. Use Models → Sign out to revoke a session. If revocation cannot be confirmed, check ChatGPT settings.
 
@@ -89,6 +93,7 @@ Stop the app before copying `planner.sqlite3` and any matching `-wal` and `-shm`
 | Decision rules, proposals, projections, version traces and calendar | planning.py, engine.py, schedule.py |
 | SQLite schema, indexing, leases, retries, job metrics and event cursor | schema.sql, jobs.py |
 | Personal objectives, protected limits and priority scores | life.py, static/life.js, test_life.py |
+| Balance sheets, cash flow and wealth target | finance.py, static/finance.js, test_finance.py |
 | Local file extraction and monitored reads | documents.py |
 | ChatGPT local authorization and streaming responses | accounts.py |
 | No-build browser interface | static/ |

@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StringConstraints, model_validator
 
 import jobs
+import finance
 
 AREAS = {
     "wealth": "Financial wealth",
@@ -77,9 +78,14 @@ class Profile(Input):
     objectives: dict[str, Objective] = Field(default_factory=dict)
     links: dict[str, str] = Field(default_factory=dict)
     intensive: Intensive | None = None
+    wealth_source: Literal["manual", "net_worth"] = "manual"
 
     @model_validator(mode="after")
     def known_areas(self):
+        if self.wealth_source == "net_worth":
+            obj = self.objectives.get("wealth")
+            if not obj or obj.unit != "PEN" or obj.current is not None or obj.direction != "at_least":
+                raise ValueError("Linked wealth needs a PEN minimum target and no manual reading.")
         if self.weights.keys() != AREAS.keys():
             raise ValueError("Set a weight for each life area.")
         if not (set(self.objectives) | set(self.links.values())) <= AREAS.keys():
@@ -122,6 +128,8 @@ class Strategy:
         self.profile = p = read(db)
         self.today = today
         self.values = {key: o.current for key, o in p.objectives.items()}
+        if p.wealth_source == "net_worth":
+            self.values["wealth"] = finance.latest_net(db)
         self.status = {key: o.status(self.values[key]) for key, o in p.objectives.items()}
         self.protected = {k for k, state in self.status.items() if state in ("protect", "check")}
 

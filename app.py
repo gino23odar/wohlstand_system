@@ -21,6 +21,7 @@ import uvicorn
 
 import accounts
 import documents
+import finance
 import jobs
 import life
 import planning as plan
@@ -198,6 +199,29 @@ def create(root,port=8765,background=True):
     def save_profile(data: life.Edit):
         with jobs.connect(dbpath) as db, db:
             return life.save(db, data, datetime.now(plan.TZ).date())
+
+    @app.get("/api/finance")
+    def finances():
+        with jobs.connect(dbpath) as db, db:
+            db.execute("BEGIN")
+            return finance.dashboard(db, datetime.now(plan.TZ).date())
+
+    @app.get("/api/finance/history")
+    def finance_history(kind: finance.Kind, before: str = Query(max_length=10)):
+        finance.validate_period(kind, before, datetime.now(plan.TZ).date())
+        with jobs.connect(dbpath) as db, db:
+            db.execute("BEGIN")
+            return dict(version=finance.version(db), **finance.page(db, kind, before))
+
+    @app.post("/api/finance")
+    def save_finances(data: finance.Save):
+        with jobs.connect(dbpath) as db, db:
+            return finance.change(db, data, datetime.now(plan.TZ).date())
+
+    @app.post("/api/finance/remove")
+    def remove_finances(data: finance.Remove):
+        with jobs.connect(dbpath) as db, db:
+            return finance.change(db, data, datetime.now(plan.TZ).date())
 
     @app.post("/api/sample")
     def sample():
