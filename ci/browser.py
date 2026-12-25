@@ -67,6 +67,10 @@ def check(page):
     field("keywords").fill("report")
     submit()
     expect(main).to_contain_text("Local test")
+    button("studio-tab", "find").click()
+    page.locator('[data-form="studio-find-search"] input[name=text]').fill("report")
+    page.get_by_role("button", name="Search evidence").click()
+    expect(page.locator("#hits")).to_contain_text("Account C")
     # Additional workflows
 
 
