@@ -12,9 +12,12 @@ class Task:
     after: tuple[str, ...] = ()
 
 
-def schedule(tasks, windows, *, done=(), pins=None):
+def schedule(tasks, windows, *, done=(), pins=None, rank=None, budget=None):
     """Return proposed blocks, backlog and conflicts. An invalid pin needs review."""
     tasks, windows, pins = list(tasks), sorted(windows), dict(pins or {})
+    if budget is not None and (type(budget) is not int or budget < 0):
+        raise ValueError("Budget must be a nonnegative number of minutes")
+    remaining = budget if budget is not None else sum(t.minutes for t in tasks)
     lookup = {t.key: t for t in tasks}
     if len(lookup) != len(tasks) or any(type(t.minutes) is not int or t.minutes <= 0 for t in tasks):
         raise ValueError("Tasks need unique IDs and positive integer minutes")
@@ -30,13 +33,14 @@ def schedule(tasks, windows, *, done=(), pins=None):
         if key in done:
             continue
         t = lookup.get(key)
-        if (not t or not set(t.after) <= done or type(start) is not int
+        if (not t or t.minutes > remaining or not set(t.after) <= done or type(start) is not int
             or not any(s <= start and start + t.minutes <= e for s, e in windows)
             or any(start < e and s < start + t.minutes for s, e, _ in blocks)):
             conflicts.append(key)
             continue
         blocks.append((start, start + t.minutes, key))
         pending.remove(key)
+        remaining -= t.minutes
     if conflicts:
         # Don't silently unpin work or book through a conflict.
         return dict(blocks=sorted(blocks), backlog=sorted(pending), conflicts=conflicts)
@@ -55,14 +59,15 @@ def schedule(tasks, windows, *, done=(), pins=None):
     for lo, hi in free:
         cursor = lo
         while cursor < hi:
-            ready = [lookup[k] for k in pending if lookup[k].minutes <= hi - cursor
+            ready = [lookup[k] for k in pending if lookup[k].minutes <= min(hi - cursor, remaining)
                      and all(p in finished and finished[p] <= cursor for p in lookup[k].after)]
             if not ready:
                 break
-            t = min(ready, key=lambda x: (-x.priority, x.key))
+            t = min(ready, key=lambda x: (-(rank(x, cursor) if rank else x.priority), x.key))
             end = cursor + t.minutes
             blocks.append((cursor, end, t.key))
             finished[t.key] = end
             pending.remove(t.key)
+            remaining -= t.minutes
             cursor = end
     return dict(blocks=sorted(blocks), backlog=sorted(pending), conflicts=[])
