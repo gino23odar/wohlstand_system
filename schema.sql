@@ -79,3 +79,9 @@ CREATE TABLE IF NOT EXISTS finance_record(
   payload TEXT NOT NULL CHECK(json_valid(payload)),
   PRIMARY KEY(kind, period)
 ) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS strategy(
+  kind TEXT NOT NULL, id TEXT NOT NULL, version INTEGER NOT NULL,
+  body TEXT NOT NULL CHECK(json_valid(body)), modified REAL NOT NULL,
+  PRIMARY KEY(kind,id)
+) WITHOUT ROWID;

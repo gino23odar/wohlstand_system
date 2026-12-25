@@ -379,9 +379,10 @@ class Capacity(Form):
     overrides:dict[date,Window]=Field(default_factory=dict,max_length=400)
 
 
-def summary(db,now=None):
+def summary(db,now=None, *, inside_transaction=False):
     now=now or datetime.now(TZ)
-    db.execute("BEGIN")
+    if not inside_transaction:
+        db.execute("BEGIN")
     try:
         base=db.execute("SELECT coalesce(max(id),0) FROM run").fetchone()[0]
         all_goals={}
@@ -416,4 +417,5 @@ def summary(db,now=None):
                     sources=db.execute("SELECT count(*) FROM catalog WHERE active=1").fetchone()[0],
                     updates=db.execute("SELECT count(*) FROM monitor WHERE proposal IS NOT NULL").fetchone()[0])
     finally:
-        db.rollback()
+        if not inside_transaction:
+            db.rollback()

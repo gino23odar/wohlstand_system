@@ -103,3 +103,7 @@ Stop the app before copying `planner.sqlite3` and any matching `-wal` and `-shm`
 Local JSON routes require the `X-Planner: local` header and same origin. Keep the server bound to loopback. No remote deployment, public access, GraphQL service, hosted monitoring, RabbitMQ or Kafka is included. The architecture keeps the original planning rules independent of the transport. The UI uses native JavaScript and self-contained CSS. See [Architecture](docs/Architecture.md) for data flow and acceptance checks, and [Scale and cost decisions](docs/Scale-and-cost.md) for measured results, migration criteria and official product links.
 
 After setup, run `.venv\Scripts\python.exe -m unittest -v` or `.venv/bin/python -m unittest -v`. The tests use temporary databases, synthetic records and simulated provider responses. No real account is needed. The live sign-in, plan permissions, local model and Windows-specific launcher must be verified on the destination machine. The desktop and narrow interface were exercised through an embedded browser on Linux. The benchmark does not forecast real AI throughput.
+
+## Strategy workspace
+
+Open **Strategy** to compare alternatives linked to a roadmap goal. See the [strategy guide](docs/Strategy.md) for assumptions, controls and worked checks.
