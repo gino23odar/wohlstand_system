@@ -28,3 +28,7 @@ bash -n start.sh
 ```
 
 The tests use temporary databases and simulated network providers. Node is only a syntax checker for development. CI runs the Python tests on Linux and Windows. For a manual check, run the demo, exclude Account C and compare the preview with the history after applying. Restore it, complete a task and change today's minutes to zero. Reopen the app and confirm that the task stays completed. Start a fresh personal workspace separately and check that no sample goals appear there.
+
+## Browser verification
+
+The Checks workflow runs for pull requests and pushes to main. Linux and Windows exercise the server. Linux also checks the JavaScript and launcher syntax. A separate job launches the app on an ephemeral loopback port with a temporary data folder and uses Chrome to exercise the interface, including a narrow layout. To repeat it, install `playwright==1.55.0` in the development environment and run `python ci/browser.py` with Chrome installed. Set `CHROME_BIN` to select a Chromium executable explicitly. Browser automation is only a test dependency.

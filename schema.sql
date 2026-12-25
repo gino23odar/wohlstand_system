@@ -70,3 +70,34 @@ CREATE TABLE IF NOT EXISTS catalog(
  origin TEXT NOT NULL, stance TEXT NOT NULL, risk TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS catalog_scope ON catalog(scope,active,id);
 CREATE INDEX IF NOT EXISTS catalog_active ON catalog(active,id);
+
+-- One local balance sheet per date and one cash-flow entry per month.
+-- Source amounts and rates are decimal strings. Only record references enter events.
+CREATE TABLE IF NOT EXISTS finance_record(
+  kind TEXT NOT NULL CHECK(kind IN ('balance', 'flow')),
+  period TEXT NOT NULL,
+  payload TEXT NOT NULL CHECK(json_valid(payload)),
+  PRIMARY KEY(kind, period)
+) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS strategy(
+  kind TEXT NOT NULL, id TEXT NOT NULL, version INTEGER NOT NULL,
+  body TEXT NOT NULL CHECK(json_valid(body)), modified REAL NOT NULL,
+  PRIMARY KEY(kind,id)
+) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS watch_slot(
+  item TEXT PRIMARY KEY, kind TEXT NOT NULL, revision INTEGER NOT NULL,
+  due REAL NOT NULL, checked REAL, message TEXT
+);
+CREATE TABLE IF NOT EXISTS lead(
+  id INTEGER PRIMARY KEY, watch TEXT NOT NULL, fingerprint TEXT NOT NULL,
+  title TEXT NOT NULL, locator TEXT NOT NULL, excerpt TEXT NOT NULL, origin TEXT NOT NULL,
+  seen REAL NOT NULL, dismissed INTEGER NOT NULL DEFAULT 0, UNIQUE(watch,fingerprint)
+);
+CREATE INDEX IF NOT EXISTS lead_state ON lead(dismissed,id);
+
+CREATE TABLE IF NOT EXISTS embedding(
+ item TEXT NOT NULL, rev INTEGER NOT NULL, model TEXT NOT NULL, vector TEXT NOT NULL,
+ PRIMARY KEY(item,model), FOREIGN KEY(item,rev) REFERENCES revision(item,run_id)
+);
