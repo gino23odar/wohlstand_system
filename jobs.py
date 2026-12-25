@@ -97,6 +97,8 @@ def publish(db, run, draft):
                     origin=excluded.origin,stance=excluded.stance,risk=excluded.risk""",
                    (item,src["topic"],run,src["active"],src["title"],src["origin"],
                     src["stance"],src["assessment"]["risk"]))
+        db.execute("DELETE FROM embedding WHERE item=?",(item,))
+        db.execute("DELETE FROM search_index WHERE rowid=(SELECT id FROM catalog WHERE item=?)",(item,))
         db.execute("DELETE FROM monitor WHERE item=?",(item,))
         if src["active"] and src.get("watch"):
             db.execute("INSERT INTO monitor(item,rev,due) VALUES(?,?,?)",
@@ -105,8 +107,10 @@ def publish(db, run, draft):
 
 
 def watch_due(db):
+    import watches
     with db:
         now=time.time()
+        watches.due(db, now)
         for item,rev,due in db.execute("SELECT item,rev,due FROM monitor WHERE due<=? LIMIT 25",(now,)).fetchall():
             if db.execute("UPDATE monitor SET due=? WHERE item=? AND rev=? AND due=?",
                           (now+DAY,item,rev,due)).rowcount:
@@ -122,12 +126,16 @@ def finish(db, job, apply=None, error=None):
                       AND deadline>?""",(job['id'],job['lease'],now)).fetchone()
         if not owned:
             return False
-        current=db.execute("SELECT run_id FROM head WHERE item=?",(job["item"],)).fetchone()
+        if job["action"] in ("feed",):
+            current = db.execute("SELECT revision FROM watch_slot WHERE item=?", (job["item"],)).fetchone()
+        else:
+            current=db.execute("SELECT run_id FROM head WHERE item=?",(job["item"],)).fetchone()
         if not current or current[0]!=job["revision"]:
             state, error="obsolete", None
         elif error:
             state="dead" if job['attempt']>=3 else "ready"
             if state=="dead":
+                db.execute("UPDATE watch_slot SET checked=?,message=? WHERE item=?", (now,error,job["item"]))
                 db.execute("UPDATE monitor SET message=?,last_check=? WHERE item=?",
                            (error,now,job["item"]))
         else:
@@ -141,6 +149,9 @@ def finish(db, job, apply=None, error=None):
 
 
 def execute(db, job, fetch):
+    if job["action"] in ("feed",):
+        import watches
+        return watches.execute(db, job, fetch)
     from documents import InputError
     item,rev=job["item"],job["revision"]
     row=db.execute("""SELECT r.value_json FROM head h JOIN revision r USING(item,run_id)
@@ -154,6 +165,9 @@ def execute(db, job, fetch):
             def update(conn):
                 conn.execute("DELETE FROM search_index WHERE rowid=(SELECT rowid FROM catalog WHERE item=?)",(item,))
                 if body is not None:
+                    if conn.execute("SELECT 1 FROM strategy WHERE kind='feed' LIMIT 1").fetchone():
+                        import discovery
+                        discovery.cross_match(conn, src)
                     conn.execute("""INSERT INTO search_index(rowid,item,title,body)
                          SELECT rowid,item,?,? FROM catalog WHERE item=?""",(src["title"],body,item))
         elif job["action"]=="refresh" and src["watch"] and src["active"]:
