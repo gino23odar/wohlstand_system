@@ -135,6 +135,19 @@ class FinanceTests(Setup):
         for name in ("home", "events", "operations"):
             self.assertNotIn("987654", self.c.get("/api/" + name).text)
 
+    def test_target_gap_handles_missing_negative_and_above_target_values(self):
+        p = self.c.get("/api/profile").json()["profile"]
+        p["wealth_source"] = "net_worth"
+        p["objectives"]["wealth"] = dict(label="Net worth", unit="PEN", direction="at_least",
+                                         target="100.00")
+        self.post("profile", {"profile": p})
+        self.assertIsNone(self.view()["gap"])
+        self.add(balance(cash="0"), 0)
+        self.assertEqual(self.view()["gap"], "169.95")
+        self.add(balance(), 1, "2024-02-29")
+        self.assertEqual(self.view()["gap"], "0.00")
+        self.assertEqual(self.c.get("/api/profile").json()["status"]["wealth"], "met")
+
     def test_link_rejects_wrong_units_or_conflicting_readings(self):
         p = self.c.get("/api/profile").json()["profile"]
         p["wealth_source"] = "net_worth"

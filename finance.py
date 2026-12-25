@@ -174,6 +174,13 @@ def runway(db, balance, today):
 def dashboard(db, today):
     balances, flows = page(db, "balance"), page(db, "flow")
     current = balances["items"][0] if balances["items"] else None
+    profile = jobs.setting(db, "profile", {})
+    linked = profile.get("wealth_source") == "net_worth"
+    target = profile["objectives"]["wealth"]["target"] if linked else None
+    gap = None
+    if linked and current:
+        remaining = Decimal(target) - Decimal(current["totals"]["net"])
+        gap = format(max(Decimal("0.00"), remaining), "f")
     return dict(version=version(db), today=today.isoformat(), balance=balances, flow=flows,
                 runway=runway(db, current, today) if current else None,
-                linked=jobs.setting(db, "profile", {}).get("wealth_source") == "net_worth")
+                linked=linked, target=target, gap=gap)
