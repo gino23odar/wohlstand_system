@@ -1,5 +1,5 @@
 """One question per branch. All financial or business criteria are user-defined."""
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 import json
@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 from engine import Rule,Planner,Draft,assess
 from schedule import Task,schedule
 import jobs
+import life
 from documents import check_url, MAX_TEXT
 
 TZ=ZoneInfo("America/Lima")
@@ -364,6 +365,7 @@ def trace(db,item,live=True,version=None):
 
 
 class Window(Form):
+    focus: int = Field(default=1440, strict=True, ge=5, le=1440)
     start:int=Field(ge=0,lt=1440)
     minutes:int=Field(ge=0,le=1440)
     @model_validator(mode="after")
@@ -378,9 +380,10 @@ class Capacity(Form):
     overrides:dict[date,Window]=Field(default_factory=dict,max_length=400)
 
 
-def summary(db,now=None):
+def summary(db,now=None, *, inside_transaction=False):
     now=now or datetime.now(TZ)
-    db.execute("BEGIN")
+    if not inside_transaction:
+        db.execute("BEGIN")
     try:
         base=db.execute("SELECT coalesce(max(id),0) FROM run").fetchone()[0]
         all_goals={}
@@ -395,6 +398,10 @@ def summary(db,now=None):
         for row in db.execute("SELECT id,title,minutes,priority,after_id FROM custom_task"):
             work.append(Task(*row[:4],(row[4],) if row[4] else ()))
         done={r[0] for r in db.execute("SELECT id FROM progress")}
+        original = {t.key:t.minutes for t in work}
+        multiplier = jobs.setting(db,"effort_percent",100)
+        if multiplier != 100:
+            work = [replace(t,minutes=(t.minutes*multiplier+99)//100) if t.key not in done else t for t in work]
         capacity=jobs.setting(db,"capacity",dict(weekly=[dict(start=1080,minutes=90) for _ in range(7)],overrides={}))
         windows=[]
         days=[]
@@ -408,10 +415,18 @@ def summary(db,now=None):
             if start<end:
                 windows.append((i*1440+start,i*1440+end))
             days.append(dict(date=day.isoformat(),**value,free=max(0,end-start)))
-        result=schedule(work,windows,done=done)
-        return dict(base=base,goals=list(all_goals.values()),tasks=[dict(**asdict(t),done=t.key in done) for t in work],
-                    schedule=result,days=days,capacity=capacity,demo=jobs.setting(db,"demo",False),
+        strategy = life.Strategy(db, now.date())
+        pins = {r["id"]: dict(r) for r in db.execute("SELECT * FROM task_pin")}
+        offsets = {key: (date.fromisoformat(r["day"])-now.date()).days*1440+r["start"]
+                   for key,r in pins.items()}
+        limits = {i:day.get("focus",1440) for i,day in enumerate(days)}
+        result = schedule(work, windows, done=done, rank=strategy.rank, budget=strategy.profile.minutes,
+                          pins=offsets, focus=limits)
+        result["pins"] = pins
+        return dict(base=base,goals=list(all_goals.values()),tasks=[dict(**asdict(t),original=original[t.key],done=t.key in done) for t in work],
+                    schedule=result,strategy=strategy.summary(),days=days,capacity=capacity,demo=jobs.setting(db,"demo",False),
                     sources=db.execute("SELECT count(*) FROM catalog WHERE active=1").fetchone()[0],
                     updates=db.execute("SELECT count(*) FROM monitor WHERE proposal IS NOT NULL").fetchone()[0])
     finally:
-        db.rollback()
+        if not inside_transaction:
+            db.rollback()

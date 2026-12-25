@@ -1,5 +1,6 @@
 """Launch with python app.py. Local, single user and one process per data directory."""
 import argparse
+from datetime import datetime
 from contextlib import asynccontextmanager
 import json
 from pathlib import Path
@@ -20,7 +21,16 @@ import uvicorn
 
 import accounts
 import documents
+import finance
 import jobs
+import retrieval
+import life
+import decisions
+import knowledge
+import discovery
+import simulation
+import feedback
+import signals
 import planning as plan
 
 STATIC=Path(__file__).parent/"static"
@@ -33,6 +43,13 @@ class AddTask(plan.Form):
     minutes:int=Field(ge=5,le=480)
     priority:int=Field(ge=1,le=10,default=5)
     after:str|None=None
+
+
+class Pin(plan.Form):
+    key: str = Field(min_length=1,max_length=150)
+    token: str | None = None
+    day: str | None = None
+    start: int = Field(default=0,strict=True,ge=0,lt=1440)
 
 
 class Completion(plan.Form):
@@ -138,6 +155,12 @@ def create(root,port=8765,background=True):
 
     app=FastAPI(lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url=None)
     app.state.accounts=auth
+    app.include_router(decisions.router)
+    app.include_router(knowledge.router)
+    app.include_router(discovery.router)
+    app.include_router(simulation.router)
+    app.include_router(feedback.router)
+    app.include_router(signals.router)
     app.state.dbpath=dbpath
 
     @app.middleware("http")
@@ -185,6 +208,40 @@ def create(root,port=8765,background=True):
     def state():
         with jobs.connect(dbpath) as db:
             return plan.summary(db)
+
+    @app.get("/api/profile")
+    def profile():
+        with jobs.connect(dbpath) as db, db:
+            db.execute("BEGIN")
+            return life.Strategy(db, datetime.now(plan.TZ).date()).detail()
+
+    @app.post("/api/profile")
+    def save_profile(data: life.Edit):
+        with jobs.connect(dbpath) as db, db:
+            return life.save(db, data, datetime.now(plan.TZ).date())
+
+    @app.get("/api/finance")
+    def finances():
+        with jobs.connect(dbpath) as db, db:
+            db.execute("BEGIN")
+            return finance.dashboard(db, datetime.now(plan.TZ).date())
+
+    @app.get("/api/finance/history")
+    def finance_history(kind: finance.Kind, before: str = Query(max_length=10)):
+        finance.validate_period(kind, before, datetime.now(plan.TZ).date())
+        with jobs.connect(dbpath) as db, db:
+            db.execute("BEGIN")
+            return dict(version=finance.version(db), **finance.page(db, kind, before))
+
+    @app.post("/api/finance")
+    def save_finances(data: finance.Save):
+        with jobs.connect(dbpath) as db, db:
+            return finance.change(db, data, datetime.now(plan.TZ).date())
+
+    @app.post("/api/finance/remove")
+    def remove_finances(data: finance.Remove):
+        with jobs.connect(dbpath) as db, db:
+            return finance.change(db, data, datetime.now(plan.TZ).date())
 
     @app.post("/api/sample")
     def sample():
@@ -256,20 +313,56 @@ def create(root,port=8765,background=True):
                                                                        data.priority,data.after))
         return {"id":k}
 
+    @app.post("/api/pins")
+    def pin(data: Pin):
+        with jobs.connect(dbpath) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            now = datetime.now(plan.TZ)
+            view = plan.summary(db, now, inside_transaction=True)
+            previous = view["schedule"]["pins"].get(data.key)
+            if (previous or {}).get("token") != data.token:
+                raise ValueError("Commitment changed. Reopen Week.")
+            if data.day is None:
+                if not previous:
+                    raise ValueError("No such commitment.")
+                db.execute("DELETE FROM task_pin WHERE id=?", (data.key,))
+            else:
+                task = next((t for t in view["tasks"] if t["key"]==data.key and not t["done"]), None)
+                if not task or data.day not in {d["date"] for d in view["days"]}:
+                    raise ValueError("Choose pending work in the next seven days.")
+                db.execute("INSERT OR REPLACE INTO task_pin VALUES(?,?,?,?,?)",
+                           (data.key, task["title"], data.day, data.start, uuid.uuid4().hex))
+                revised = plan.summary(db, now, inside_transaction=True)["schedule"]
+                if data.key in revised["conflicts"]:
+                    raise ValueError(revised["reasons"][data.key])
+                if set(revised["conflicts"]) - set(view["schedule"]["conflicts"]):
+                    raise ValueError("This would displace another commitment.")
+            jobs.emit(db, "task.pinned" if data.day else "task.released", data.key, 0)
+            return {"ok": True}
+
     @app.post("/api/done")
     def done(data:Completion):
         with jobs.connect(dbpath) as db,db:
-            items={a["key"]:a for a in plan.summary(db)["tasks"]}
+            db.execute("BEGIN IMMEDIATE")
+            items={a["key"]:a for a in plan.summary(db,inside_transaction=True)["tasks"]}
             if data.key not in items:
                 raise ValueError("Task is no longer in the active plan.")
+            current = items[data.key]
+            if current["done"] == data.done:
+                return {"ok":True}
             if data.done:
                 if any(not db.execute("SELECT 1 FROM progress WHERE id=?",(i,)).fetchone() for i in items[data.key]["after"]):
                     raise ValueError("Finish the previous step first.")
-                db.execute("INSERT OR REPLACE INTO progress VALUES(?,?,?)",(data.key,int(time.time()),items[data.key]["title"]))
+                db.execute("DELETE FROM task_pin WHERE id=?", (data.key,))
+                stamp = int(time.time())
+                db.execute("INSERT INTO progress VALUES(?,?,?)",(data.key,stamp,current["title"]))
+                db.execute("""INSERT INTO work_log(task,title,completed,original,planned)
+                             VALUES(?,?,?,?,?)""",(data.key,current["title"],stamp,current["original"],current["minutes"]))
             else:
                 if any(t["done"] and data.key in t["after"] for t in items.values()):
                     raise ValueError("Reopen the dependent step first.")
                 db.execute("DELETE FROM progress WHERE id=?",(data.key,))
+                db.execute("UPDATE work_log SET reopened=1 WHERE task=? AND reopened=0",(data.key,))
             jobs.emit(db,"task.done" if data.done else "task.reopened",data.key,0)
         return {"ok":True}
 
@@ -317,6 +410,10 @@ def create(root,port=8765,background=True):
             return RedirectResponse("/#connected",status_code=303)
         except Exception:
             return RedirectResponse("/#denied",status_code=303)
+
+    @app.post("/api/retrieve")
+    def retrieve(data: retrieval.Query):
+        return retrieval.search(dbpath, data, labels, LOCAL)
 
     @app.get("/api/models")
     def models(provider:Literal["ollama","chatgpt"],ref:str=""):
