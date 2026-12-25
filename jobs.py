@@ -126,7 +126,7 @@ def finish(db, job, apply=None, error=None):
                       AND deadline>?""",(job['id'],job['lease'],now)).fetchone()
         if not owned:
             return False
-        if job["action"] in ("feed",):
+        if job["action"] in ("feed","signal"):
             current = db.execute("SELECT revision FROM watch_slot WHERE item=?", (job["item"],)).fetchone()
         else:
             current=db.execute("SELECT run_id FROM head WHERE item=?",(job["item"],)).fetchone()
@@ -149,7 +149,7 @@ def finish(db, job, apply=None, error=None):
 
 
 def execute(db, job, fetch):
-    if job["action"] in ("feed",):
+    if job["action"] in ("feed","signal"):
         import watches
         return watches.execute(db, job, fetch)
     from documents import InputError

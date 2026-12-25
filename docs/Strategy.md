@@ -50,3 +50,9 @@ If a pin passes, loses its task or stops fitting, Week explains the conflict. Mo
 Mark a task done in Week, then open **Strategy → Results** to record actual minutes, an outcome and optional notes. New completions retain both original and planned durations. Existing workspaces keep their earlier completion history in Activity. Reopening a task preserves its log but excludes it from results.
 
 The report compares the last seven Lima calendar days through today with the preceding seven. Totals for planned and actual effort use the same measured tasks. After three measurements, the median ratio of actual to original time across the latest 30 measured tasks suggests a factor from 50% to 200%. Applying it is a separate confirmation. Unfinished work uses the original estimate multiplied by the selected factor, rounded up. Reset to 100% at any time.
+
+## 11 · Signals
+
+Link one economic or technology indicator to a goal. Enter the unit and an inclusive upper or lower trigger. Record readings with a source manually, or point to one number in a public HTTPS JSON response. For example, `/metrics/0/count` selects the first element's count in a metrics array. Leave the pointer empty for a numeric root. Use a separate series when the source, unit or threshold changes.
+
+Remote checks run on creation and daily while the app is running. **Check now** queues an extra request. Allow only public addresses without credentials. The worker retains the previous reading on error, retries and reports failures in Activity. A change records a timestamp and reference. The first active reading and subsequent crossings trigger events. Repeated equal values are ignored. The latest 12 changes are displayed. These readings prompt review and never change the evidence count.

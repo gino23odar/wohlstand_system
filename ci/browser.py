@@ -95,6 +95,17 @@ def check(page):
     field("actual").fill("37")
     submit()
     expect(main).to_contain_text("37 actual")
+    button("studio-tab", "signals").click()
+    button("studio-signals-new").click()
+    field("title").fill("Openings")
+    field("unit").fill("roles")
+    field("threshold").fill("5")
+    submit()
+    button("studio-signals-value").click()
+    field("value").fill("6")
+    field("origin").fill("Demo")
+    submit()
+    expect(main).to_contain_text("Threshold reached")
     # Additional workflows
 
 

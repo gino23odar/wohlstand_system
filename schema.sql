@@ -115,3 +115,9 @@ CREATE TABLE IF NOT EXISTS work_log(
 );
 CREATE INDEX IF NOT EXISTS work_recent ON work_log(reopened,completed DESC);
 CREATE INDEX IF NOT EXISTS work_by_task ON work_log(task,reopened);
+
+CREATE TABLE IF NOT EXISTS reading(
+ id INTEGER PRIMARY KEY, item TEXT NOT NULL, at REAL NOT NULL, value TEXT NOT NULL,
+ origin TEXT NOT NULL, active INTEGER NOT NULL, crossed INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS reading_history ON reading(item,id DESC);

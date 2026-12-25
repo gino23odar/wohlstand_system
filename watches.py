@@ -35,7 +35,8 @@ def status(db, kind):
 
 def execute(db, job, fetch):
     import discovery
-    handlers = {"feed": discovery.prepare}
+    import signals
+    handlers = {"feed": discovery.prepare, "signal": signals.prepare}
     row = db.execute("SELECT revision FROM watch_slot WHERE item=?", (job["item"],)).fetchone()
     if not row or row[0] != job["revision"]:
         return jobs.finish(db, job)
