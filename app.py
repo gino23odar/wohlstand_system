@@ -25,6 +25,7 @@ import finance
 import jobs
 import life
 import decisions
+import knowledge
 import planning as plan
 
 STATIC=Path(__file__).parent/"static"
@@ -143,6 +144,7 @@ def create(root,port=8765,background=True):
     app=FastAPI(lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url=None)
     app.state.accounts=auth
     app.include_router(decisions.router)
+    app.include_router(knowledge.router)
     app.state.dbpath=dbpath
 
     @app.middleware("http")
