@@ -31,6 +31,7 @@ import discovery
 import simulation
 import feedback
 import signals
+import reviews
 import planning as plan
 
 STATIC=Path(__file__).parent/"static"
@@ -161,6 +162,7 @@ def create(root,port=8765,background=True):
     app.include_router(simulation.router)
     app.include_router(feedback.router)
     app.include_router(signals.router)
+    app.include_router(reviews.router)
     app.state.dbpath=dbpath
 
     @app.middleware("http")
@@ -206,8 +208,12 @@ def create(root,port=8765,background=True):
 
     @app.get("/api/home")
     def state():
-        with jobs.connect(dbpath) as db:
-            return plan.summary(db)
+        with jobs.connect(dbpath) as db, db:
+            db.execute("BEGIN")
+            home = plan.summary(db, inside_transaction=True)
+            day = datetime.fromisoformat(home["days"][0]["date"]).date()
+            home["reviews_due"] = sum(x["due"] for x in reviews.audit(db,home,day))
+            return home
 
     @app.get("/api/profile")
     def profile():
@@ -330,6 +336,8 @@ def create(root,port=8765,background=True):
                 task = next((t for t in view["tasks"] if t["key"]==data.key and not t["done"]), None)
                 if not task or data.day not in {d["date"] for d in view["days"]}:
                     raise ValueError("Choose pending work in the next seven days.")
+                if data.day == now.date().isoformat() and data.start < now.hour*60 + now.minute + bool(now.second):
+                    raise ValueError("Select a future start time.")
                 db.execute("INSERT OR REPLACE INTO task_pin VALUES(?,?,?,?,?)",
                            (data.key, task["title"], data.day, data.start, uuid.uuid4().hex))
                 revised = plan.summary(db, now, inside_transaction=True)["schedule"]

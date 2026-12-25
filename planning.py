@@ -421,7 +421,9 @@ def summary(db,now=None, *, inside_transaction=False):
                    for key,r in pins.items()}
         limits = {i:day.get("focus",1440) for i,day in enumerate(days)}
         result = schedule(work, windows, done=done, rank=strategy.rank, budget=strategy.profile.minutes,
-                          pins=offsets, focus=limits)
+                          pins=offsets, focus=limits, today_window=(
+                              days[0]["start"],now.hour*60+now.minute+bool(now.second),
+                              days[0]["start"]+days[0]["minutes"]))
         result["pins"] = pins
         return dict(base=base,goals=list(all_goals.values()),tasks=[dict(**asdict(t),original=original[t.key],done=t.key in done) for t in work],
                     schedule=result,strategy=strategy.summary(),days=days,capacity=capacity,demo=jobs.setting(db,"demo",False),

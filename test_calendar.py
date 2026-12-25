@@ -1,3 +1,5 @@
+from datetime import datetime
+import planning
 from test_app import Setup
 
 
@@ -25,6 +27,15 @@ class Calendar(Setup):
         pin=view["schedule"]["pins"][self.first]
         self.post("pins",dict(key=self.first,token=pin["token"]))
         self.assertEqual(self.home()["schedule"]["conflicts"],[])
+
+    def test_running_pin_holds_only_remaining_time(self):
+        self.post("pins",self.slot)
+        now = datetime.fromisoformat(self.day+"T18:10:00").replace(tzinfo=planning.TZ)
+        running = planning.summary(self.db,now)["schedule"]
+        self.assertIn((1090,1110,self.first),running["blocks"])
+        self.assertNotIn(self.first,running["conflicts"])
+        late = planning.summary(self.db,now.replace(minute=35))["schedule"]
+        self.assertIn(self.first,late["conflicts"])
 
     def test_pin_guards_and_completion(self):
         for edit in [dict(key=self.second),dict(start=0),dict(day="2001-02-03")]:

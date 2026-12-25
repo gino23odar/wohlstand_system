@@ -32,3 +32,11 @@ The tests use temporary databases and simulated network providers. Node is only 
 ## Browser verification
 
 The Checks workflow runs for pull requests and pushes to main. Linux and Windows exercise the server. Linux also checks the JavaScript and launcher syntax. A separate job launches the app on an ephemeral loopback port with a temporary data folder and uses Chrome to exercise the interface, including a narrow layout. To repeat it, install `playwright==1.55.0` in the development environment and run `python ci/browser.py` with Chrome installed. Set `CHROME_BIN` to select a Chromium executable explicitly. Browser automation is only a test dependency.
+
+## Strategy and review boundaries
+
+Strategy pages share the loopback API and the same SQLite file. The read-only GraphQL map follows revision lineage. The decision engine and simulator use explicit opportunity assumptions. The retrieval endpoint can call a loopback model only on a requested hybrid search. Discovery and indicator jobs use the existing worker and leases. A watch's revision is checked again in the transaction that publishes results. Input changes prompt a goal-specific review. Approving a review and applying a plan change are distinct transactions.
+
+The browser CI scenario starts with fictional evidence, sets a weekly budget, enters a manual balance, compares an option, navigates the historical graph and creates a local watch. It then searches, simulates, reschedules, pins work, records a result, triggers an indicator and acknowledges a review. It verifies the narrow layout of every Strategy tab. The suite makes no live account, feed or model requests.
+
+The [scale criteria](Scale-and-cost.md) still govern broker or hosting decisions. Keep local deployment as the default. Inspect **Activity** for queue samples, ready work, job failures and event volume before starting a migration.

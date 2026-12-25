@@ -85,6 +85,7 @@ function roadmap(){
   const a=g.claim,c=g.config, color=g.decision.stage==='ready'?'':'warn';
   const work=state.tasks.filter(t=>t.key.startsWith(scope+':')),done=work.filter(t=>t.done).length;
   return `<div class="stack">
+  ${state.reviews_due?`<div class="spread callout"><strong>${state.reviews_due} ${state.reviews_due===1?'goal needs':'goals need'} review</strong>${btn('Review strategy','studio-tab','review','link')}</div>`:''}
   ${title('Roadmap',`<select aria-label="Current goal" class="selectgoal" id="chooseGoal">${names()}</select>`+btn(icon('plus')+'New goal','brief','','main'))}
   <section class="hero">${art}<div class="copy"><div class="bar"><span class="kicker">Research question</span>${state.demo&&scope==='reliability'?tag('Example','gray'):''}</div>
   <h2>${h(c.question)}</h2><div class="bar">${tag(g.decision.message,color)}<strong>${a.support} / ${c.threshold} independent sources</strong></div></div></section>
@@ -146,7 +147,7 @@ function capacity(i){
  ${items.map((v,n)=>`<div class="fieldrow"><strong>${one?dateText(v.date):days[n]}</strong>
  <input aria-label="Start ${n+1}" type="time" name="start${n}" required value="${clock(v.start)}">
  <input aria-label="Minutes ${n+1}" type="number" min="0" max="1440" name="minutes${n}" required value="${v.minutes}"><span></span></div>`).join('')}
- ${one?field('focus','Longest task today in minutes',items[0].focus??1440,'type="number" required min="5" max="1440"'):''}
+ ${one?field('focus','Longest task on this day in minutes',items[0].focus??1440,'type="number" required min="5" max="1440"'):''}
  <input type="hidden" name="which" value="${i}">${one?'':`<small>${state.days.filter(d=>state.capacity.overrides[d.date]).length} date overrides in the next seven days. Choose a day on the Week page to change an override.</small>`}`,
  (one?btn('Use weekly default','defaultDay',i):btn('Cancel','close'))+'<button class="main" type="submit">Replan time</button>','capacity');
 }
@@ -323,15 +324,17 @@ function draftSuggestion(v){
 }
 
 
+let renderVersion=0;
 async function render(){
  const active=section;
+ const rendering=++renderVersion;
  if(['connected','denied'].includes(location.hash.slice(1)))history.replaceState(null,'',location.pathname);
  $('#section').textContent=section;
  $('#version').textContent='r'+state.base;
  $('#date').textContent=dateText(state.days[0].date)+' · Lima';
- $('#nav').innerHTML=['Roadmap','Evidence','Week','Strategy','Profile','Finance','Activity','Models'].map(n=>`<button data-act="go" data-val="${n}" ${active===n?'aria-current="page"':''}>${icon(n)}${n}${n==='Evidence'&&state.updates?' •':''}</button>`).join('');
+ $('#nav').innerHTML=['Roadmap','Evidence','Week','Strategy','Profile','Finance','Activity','Models'].map(n=>`<button data-act="go" data-val="${n}" ${active===n?'aria-current="page"':''}>${icon(n)}${n}${n==='Evidence'&&state.updates||n==='Strategy'&&state.reviews_due?' •':''}</button>`).join('');
  const body=await ({Roadmap:roadmap,Week:week,Strategy:Studio.page,Profile:Life.page,Finance:Finance.page,Models:models,Activity:activity,Evidence:evidence})[active]();
- if(active===section){
+ if(active===section && rendering===renderVersion){
    main.innerHTML=body;
    $$('[data-act="login"]').forEach(b=>b.setAttribute('data-oai-siwc-button',''));
  }
@@ -526,5 +529,5 @@ async function init(){
    }
  }
 }
-setInterval(()=>{if(!dialog.open&&!document.hidden&&section==='Week')load().catch(error)},60000);
+setInterval(()=>{if(!dialog.open&&!document.hidden&&['Week','Roadmap'].includes(section))load().catch(error)},60000);
 init().catch(error);

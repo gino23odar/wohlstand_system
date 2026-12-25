@@ -30,7 +30,10 @@
       const a=buttons[j].getBoundingClientRect(),b=buttons[i].getBoundingClientRect();
       const x=a.left+a.width/2-rect.left,y=a.bottom-rect.top,u=b.left+b.width/2-rect.left,v=b.top-rect.top;
       const active=i===focus||j===focus;
-      paths+=`<path d="M${x} ${y} C${x} ${(y+v)/2} ${u} ${(y+v)/2} ${u} ${v}" stroke="${active?'#197660':'#bad2c9'}" stroke-width="${active?2.5:1.4}"/>`;
+      const side=graph.nodes[j].kind==='config'?10:rect.width-12;
+      const d=v-y>70 ? `M${x} ${y} v8 Q${x} ${y+15} ${side} ${y+15} V${v-15} Q${u} ${v-15} ${u} ${v}`
+        : `M${x} ${y} C${x} ${(y+v)/2} ${u} ${(y+v)/2} ${u} ${v}`;
+      paths+=`<path d="${d}" stroke="${active?'#197660':'#bad2c9'}" stroke-width="${active?2.5:1.4}"/>`;
     }));
     box.querySelector('svg').innerHTML=paths;
   }
