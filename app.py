@@ -28,6 +28,7 @@ import life
 import decisions
 import knowledge
 import discovery
+import simulation
 import planning as plan
 
 STATIC=Path(__file__).parent/"static"
@@ -148,6 +149,7 @@ def create(root,port=8765,background=True):
     app.include_router(decisions.router)
     app.include_router(knowledge.router)
     app.include_router(discovery.router)
+    app.include_router(simulation.router)
     app.state.dbpath=dbpath
 
     @app.middleware("http")

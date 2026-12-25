@@ -71,6 +71,9 @@ def check(page):
     page.locator('[data-form="studio-find-search"] input[name=text]').fill("report")
     page.get_by_role("button", name="Search evidence").click()
     expect(page.locator("#hits")).to_contain_text("Account C")
+    button("studio-tab", "sim").click()
+    page.locator('[data-form="studio-sim-run"] button[type=submit]').click()
+    expect(page.locator("#simulation")).to_contain_text("beat waiting")
     # Additional workflows
 
 

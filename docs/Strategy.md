@@ -32,3 +32,9 @@ Matches are leads only. Verify the publisher and original passage before accepti
 Full-text search uses SQLite FTS5. The optional hybrid mode queries an installed Ollama embedding model at loopback port 11434. Select an embedding-capable model explicitly and configure Ollama for local-only use. An unavailable model leaves full-text mode available.
 
 Each request sends the query and at most 16 new titles and excerpts to the selected model. The semantic window covers the 256 most recently revised active sources for the goal. Repeat to fill the cache. Full-text search covers the active index. Up to 40 hits per method are combined by reciprocal rank with a constant of 60. The top 12 include the saved excerpt and a link to that exact revision. Text matches may occur elsewhere in the document. Review the source before relying on a match. Excluding or editing a source invalidates cached vectors and removes its old index row immediately.
+
+## 08 · Simulation
+
+Choose a saved option and enter starting funds, a monthly surplus or deficit, and low, most likely and high annual growth. Zero defaults assume no growth. Each of 1,000 paired trials draws a triangular annual rate each year, compounds positive balances monthly and applies the same net inflows and rates on both paths. The project pays the upfront cost immediately. Its one-time outcome is sampled independently at the specified month end. Cash below zero incurs no borrowing rate in the model but is flagged as a shortfall. No taxes, financing, inflation or other cash movements are inferred.
+
+The paired advantage subtracts the value of time once at the end. Compare P10, median and P90 and rerun with other assumptions. Sensitivity shifts success probability by ±10 percentage points, clamped to 0–100. The same inputs, option version and seed reproduce the trial stream. Outputs are simulations in floating point, separate from the financial ledger.
