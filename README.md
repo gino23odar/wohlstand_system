@@ -1,6 +1,16 @@
 # Wohlstand
 
-A personal, single-user application that links source passages to a decision, a roadmap and a seven-day agenda. Nothing needs a paid provider. Start with the fictional example in a separate data directory.
+A personal, single-user application that links source passages to a decision, a roadmap and a seven-day agenda. Track your finances and adjust the week around your life priorities. No paid provider is required. Start with the fictional example in a separate data directory.
+
+## Working with a goal
+
+1. Start the demo. Open **Strategy → Map** and select a source to see what feeds the weekly plan.
+2. Use **Discover** to review keyword matches and **Search** to look up exact source revisions. Internet feeds and embeddings are optional.
+3. Enter alternatives under **Decisions**. Check the opportunity cost and run **Simulate** to see how the assumed success rate changes the comparison with waiting.
+4. In **Week**, pin a task or change the day’s availability and focus limit. After completion, use **Results** to compare planned and actual minutes.
+5. Link a measured indicator in **Signals**. Open **Review** to see affected goals and preview one goal at a time. Use **Roadmap → Rebuild all** for a full preview.
+
+See the [strategy guide](docs/Strategy.md) for formulas, data boundaries and review triggers. The [CI workflow](.github/workflows/checks.yml) checks the Linux and Windows server and exercises the demo in Chrome.
 
 ## Windows 11
 
@@ -61,6 +71,14 @@ The in-app Load sample project button populates whichever empty workspace is ope
 - Exclusion removes a source from planning and the active search index after processing. It retains history and can be reversed. A single source entry belongs to one question. Cite the same origin on each question that needs it.
 - The weekly template supports one daily window plus one-day exceptions. The rolling week uses America/Lima and omits past minutes. Today's remaining time advances while Week is open. Completed tasks are recorded independently. Generated task identity uses the branch, research question, phase and title. Changing those values intentionally creates a new step. Completion history remains in Activity. Manual tasks survive branch rebuilds. An unmet or retired prerequisite leaves a dependent task in the backlog.
 
+## Choose your priorities
+
+Open **Profile** to edit the ten life areas and link roadmap goals. Set a measurable target and a minimum or maximum you want to protect. You can cap how many minutes the next seven days may contain or explicitly authorize an intensive period. Review the resulting order in **Week**. See [how adaptive planning works](docs/Adaptive-planning.md) for the formula and a walkthrough.
+
+## Track your finances
+
+Open **Finance** to record a balance sheet or a month of income and expenses. Enter PEN, USD or both and supply your own rate when using dollars. The dashboard shows net worth, changes, liquid funds, cash flow, savings rate and runway. You can link net worth to a profile target. [Finance walkthrough and formulas](docs/Finance.md)
+
 ## Optional AI
 
 **No provider** is the default. All accepted information and deterministic calculations are local. Neither background worker jobs nor full rebuilds send prompts to language models.
@@ -73,7 +91,7 @@ The in-app Load sample project button populates whichever empty workspace is ope
 
 ## Files, privacy and recovery
 
-The default folder is `~/.research-planner` or `%USERPROFILE%\.research-planner`. Demo data is in its `demo` subfolder. The SQLite database retains extracted text, accepted revisions, schedules, completions, job rows and events. It does not keep the original PDF binary. Keep original files and use local disk encryption where appropriate. Nothing is automatically deleted. Monitor free space.
+The default folder is `~/.research-planner` or `%USERPROFILE%\.research-planner`. Demo data is in its `demo` subfolder. The SQLite database retains extracted text, accepted revisions, schedules, completions, job rows, events, profile, financial records, strategy settings, monitoring history and results. It does not keep the original PDF binary. Keep original files and use local disk encryption where appropriate. Nothing is automatically deleted. Monitor free space.
 
 Stop the app before copying `planner.sqlite3` and any matching `-wal` and `-shm` files for a backup. Keep them together. Restore to a separate folder and use `--data` to verify the backup. Do not share or commit this folder. The separate account file `chatgpt-session.bin` uses Windows user protection on Windows and owner-only file permissions on Linux. On Linux, the credential file is not encrypted by the app. Exclude it from portable backups and sign in again after a move. Use Models → Sign out to revoke a session. If revocation cannot be confirmed, check ChatGPT settings.
 
@@ -84,12 +102,18 @@ Stop the app before copying `planner.sqlite3` and any matching `-wal` and `-shm`
 | Local API, provider routing, source review and launch options | app.py |
 | Decision rules, proposals, projections, version traces and calendar | planning.py, engine.py, schedule.py |
 | SQLite schema, indexing, leases, retries, job metrics and event cursor | schema.sql, jobs.py |
+| Personal objectives, protected limits and priority scores | life.py, static/life.js, test_life.py |
+| Balance sheets, cash flow and wealth target | finance.py, static/finance.js, test_finance.py |
 | Local file extraction and monitored reads | documents.py |
+| Opportunity comparisons and scenarios | decisions.py, simulation.py, strategy.py |
+| Graph, local search and discovery | knowledge.py, retrieval.py, discovery.py |
+| Shared monitoring worker and indicators | jobs.py, watches.py, signals.py |
+| Measured effort and reassessment | feedback.py, reviews.py |
 | ChatGPT local authorization and streaming responses | accounts.py |
 | No-build browser interface | static/ |
 | Original self-contained CLI demonstration | example.py |
-| Tests and measurements | test_planner.py, test_app.py, benchmark.py, docs/ |
+| Tests and measurements | test_*.py, ci/browser.py, benchmark.py, docs/ |
 
-Local JSON routes require the `X-Planner: local` header and same origin. Keep the server bound to loopback. No remote deployment, public access, GraphQL service, hosted monitoring, RabbitMQ or Kafka is included. The architecture keeps the original planning rules independent of the transport. The UI uses native JavaScript and self-contained CSS. See [Architecture](docs/Architecture.md) for data flow and acceptance checks, and [Scale and cost decisions](docs/Scale-and-cost.md) for measured results, migration criteria and official product links.
+Local JSON routes require the `X-Planner: local` header and same origin. Keep the server bound to loopback. The evidence graph uses a local, bounded read-only GraphQL endpoint. Writes use ordinary HTTP routes. Hosting, RabbitMQ and Kafka are deferred until the documented operating conditions apply. The architecture keeps the original planning rules independent of the transport. The UI uses native JavaScript and self-contained CSS. See [Architecture](docs/Architecture.md) for data flow and acceptance checks, and [Scale and cost decisions](docs/Scale-and-cost.md) for measured results, migration criteria and official product links.
 
 After setup, run `.venv\Scripts\python.exe -m unittest -v` or `.venv/bin/python -m unittest -v`. The tests use temporary databases, synthetic records and simulated provider responses. No real account is needed. The live sign-in, plan permissions, local model and Windows-specific launcher must be verified on the destination machine. The desktop and narrow interface were exercised through an embedded browser on Linux. The benchmark does not forecast real AI throughput.

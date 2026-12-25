@@ -5,6 +5,9 @@ const usage='<a target="_blank" rel="noreferrer" href="https://chatgpt.com/setti
 const icons={Roadmap:'M4 20V4m0 2 5-2 6 2 5-2v10l-5 2-6-2-5 2M9 4v10m6-8v10',
 Evidence:'M4 3h12v15H4zM8 7h4m-4 4h5m7-5v15H7',
 Week:'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5',
+Strategy:'M3 19h18M5 15l4-5 4 3 7-9m-6 0h6v6',
+Profile:'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2z',
+Finance:'M3 20h18M5 16v-4h3v4m3 0V8h3v8m3 0V4h3v12',
 Activity:'M2 12h5l3-8 4 16 3-8h5',
 Models:'M12 3 2 8l10 5 10-5zM2 12l10 5 10-5M2 16l10 5 10-5',
 plus:'M12 5v14M5 12h14',update:'M4 10a8 8 0 1 1 1 7M4 4v6h6',
@@ -71,7 +74,8 @@ function taskrow(t,time='',showBranch=false){
   return `<div class="row"><div class="task ${t.done?'finished':''}"><label>
   <input type="checkbox" data-done="${h(t.key)}" ${t.done?'checked':''} ${disabled&&!t.done?'disabled':''}>
   <span>${h(t.title)}${showBranch?`<br><small>${h(b?.config.title)}</small>`:''}${disabled&&!t.done?'<br><small>Waiting on preceding work</small>':''}</span></label></div>
-  <span class="time">${h(time||t.minutes+' min')}</span></div>`;
+  <span class="time">${h(time||t.minutes+' min')}</span>${section==='Week'&&!t.done&&!disabled?
+    btn(state.schedule.pins[t.key]?'Pinned':'Pin','pin',t.key,'small'):''}</div>`;
 }
 function roadmap(){
   const g=goal();
@@ -81,6 +85,7 @@ function roadmap(){
   const a=g.claim,c=g.config, color=g.decision.stage==='ready'?'':'warn';
   const work=state.tasks.filter(t=>t.key.startsWith(scope+':')),done=work.filter(t=>t.done).length;
   return `<div class="stack">
+  ${state.reviews_due?`<div class="spread callout"><strong>${state.reviews_due} ${state.reviews_due===1?'goal needs':'goals need'} review</strong>${btn('Review strategy','studio-tab','review','link')}</div>`:''}
   ${title('Roadmap',`<select aria-label="Current goal" class="selectgoal" id="chooseGoal">${names()}</select>`+btn(icon('plus')+'New goal','brief','','main'))}
   <section class="hero">${art}<div class="copy"><div class="bar"><span class="kicker">Research question</span>${state.demo&&scope==='reliability'?tag('Example','gray'):''}</div>
   <h2>${h(c.question)}</h2><div class="bar">${tag(g.decision.message,color)}<strong>${a.support} / ${c.threshold} independent sources</strong></div></div></section>
@@ -107,8 +112,13 @@ function dayTasks(i){
 }
 function week(){
   const s=state.schedule,complete=state.tasks.filter(t=>t.done);
-  const total=state.days.reduce((n,d)=>n+d.free,0), used=s.blocks.reduce((v,[a,b])=>v+b-a,0);
+  const total=Math.min(state.strategy.minutes ?? 10080,state.days.reduce((n,d)=>n+d.free,0)), used=s.blocks.reduce((v,[a,b])=>v+b-a,0);
   return `<div class="stack">${title('Next seven days',btn('Add task','task')+btn('Edit availability','availability','','main'))}
+  ${Life.weekNote()}
+  ${Object.values(s.pins).map(p=>`<div class="callout spread ${s.reasons[p.id]?'warn':''}">
+    <div><strong>${h(p.title)}</strong> · ${h(p.day)} ${clock(p.start)}
+    ${s.reasons[p.id]?`<br>${h(s.reasons[p.id])}`:''}</div>
+    <div class="toolbar">${currentTask(p.id)?btn('Move','pin',p.id,'small'):''}${btn('Release','releasePin',p.id,'link')}</div></div>`).join('')}
   <section class="panel stack"><div class="spread"><h2>${used} of ${total} min scheduled</h2><small>America/Lima · remaining time only</small></div>
   <div class="daygrid">${state.days.map((d,i)=>{
     const amount=s.blocks.reduce((n,[a,b])=>n+(Math.floor(a/1440)===i?b-a:0),0);
@@ -120,6 +130,15 @@ function week(){
   <div>${s.backlog.map(k=>taskrow(currentTask(k),'',true)).join('')||'<small>All pending work fits this week.</small>'}</div></section></div>
   <section class="panel stack"><h2>Completed · ${complete.length}</h2><div>${complete.map(t=>taskrow(t,'',true)).join('')||'<small>No completed tasks on the current plan.</small>'}</div></section></div>`;
 }
+function pinForm(key){
+  const p=state.schedule.pins[key], b=state.schedule.blocks.find(x=>x[2]===key);
+  const chosen=p?.day||state.days[b?Math.floor(b[0]/1440):day].date;
+  const pick=state.days.find(d=>d.date===chosen)||state.days[0];
+  modal('Pin work in Lima time',`<p>${h(currentTask(key).title)}</p><input type="hidden" name="key" value="${h(key)}">`+
+    select('day','Day',state.days.map(d=>opt(d.date,dateText(d.date),pick.date)).join(''))+
+    field('start','Start time',clock(p?.start??b?.[0]??pick.start),'required type="time"')+
+    '<small>Pin a task only after its prerequisites are complete. Time changes that affect this commitment will need review.</small>',save('Pin work'),'pin');
+}
 function capacity(i){
  const one=i!=='',items=one?[state.days[+i]]:state.capacity.weekly;
  const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
@@ -128,6 +147,7 @@ function capacity(i){
  ${items.map((v,n)=>`<div class="fieldrow"><strong>${one?dateText(v.date):days[n]}</strong>
  <input aria-label="Start ${n+1}" type="time" name="start${n}" required value="${clock(v.start)}">
  <input aria-label="Minutes ${n+1}" type="number" min="0" max="1440" name="minutes${n}" required value="${v.minutes}"><span></span></div>`).join('')}
+ ${one?field('focus','Longest task on this day in minutes',items[0].focus??1440,'type="number" required min="5" max="1440"'):''}
  <input type="hidden" name="which" value="${i}">${one?'':`<small>${state.days.filter(d=>state.capacity.overrides[d.date]).length} date overrides in the next seven days. Choose a day on the Week page to change an override.</small>`}`,
  (one?btn('Use weekly default','defaultDay',i):btn('Cancel','close'))+'<button class="main" type="submit">Replan time</button>','capacity');
 }
@@ -304,15 +324,17 @@ function draftSuggestion(v){
 }
 
 
+let renderVersion=0;
 async function render(){
  const active=section;
+ const rendering=++renderVersion;
  if(['connected','denied'].includes(location.hash.slice(1)))history.replaceState(null,'',location.pathname);
  $('#section').textContent=section;
  $('#version').textContent='r'+state.base;
  $('#date').textContent=dateText(state.days[0].date)+' · Lima';
- $('#nav').innerHTML=Object.keys(icons).slice(0,5).map(n=>`<button data-act="go" data-val="${n}" ${active===n?'aria-current="page"':''}>${icon(n)}${n}${n==='Evidence'&&state.updates?' •':''}</button>`).join('');
- const body=await ({Roadmap:roadmap,Week:week,Models:models,Activity:activity,Evidence:evidence})[active]();
- if(active===section){
+ $('#nav').innerHTML=['Roadmap','Evidence','Week','Strategy','Profile','Finance','Activity','Models'].map(n=>`<button data-act="go" data-val="${n}" ${active===n?'aria-current="page"':''}>${icon(n)}${n}${n==='Evidence'&&state.updates||n==='Strategy'&&state.reviews_due?' •':''}</button>`).join('');
+ const body=await ({Roadmap:roadmap,Week:week,Strategy:Studio.page,Profile:Life.page,Finance:Finance.page,Models:models,Activity:activity,Evidence:evidence})[active]();
+ if(active===section && rendering===renderVersion){
    main.innerHTML=body;
    $$('[data-act="login"]').forEach(b=>b.setAttribute('data-oai-siwc-button',''));
  }
@@ -336,6 +358,9 @@ async function submit(f){
  const data=new FormData(f),v=Object.fromEntries(data);
  if(f.id==='searchForm'){search=v.q;cursors=[0];await render();return}
  const action=f.dataset.form;
+ if(action.startsWith('studio-'))return Studio.submit(action,v);
+ if(action.startsWith('money-'))return Finance.submit(action,v);
+ if(action.startsWith('life-'))return Life.submit(action,v);
  if(action==='brief'){
    const {branch,title,question,short,medium,long,week}=v;
    const steps=data.getAll('step').map((t,i)=>({title:t,minutes:+data.getAll('duration')[i]}));
@@ -349,14 +374,20 @@ async function submit(f){
  }else if(action==='task'){
    await api('tasks',{...v,minutes:+v.minutes,priority:+v.priority,after:v.after||null});
    scope=v.branch;dialog.close();await load();
+ }else if(action==='pin'){
+   await api('pins',{key:v.key,token:state.schedule.pins[v.key]?.token||null,day:v.day,start:mins(v.start)});
+   dialog.close();await load();
  }else if(action==='capacity'){
    const cap=JSON.parse(JSON.stringify(state.capacity));
-   if(v.which!=='')cap.overrides[state.days[+v.which].date]={start:mins(v.start0),minutes:+v.minutes0};
+   if(v.which!=='')cap.overrides[state.days[+v.which].date]={start:mins(v.start0),minutes:+v.minutes0,focus:+v.focus};
    else cap.weekly=cap.weekly.map((_,i)=>({start:mins(v['start'+i]),minutes:+v['minutes'+i]}));
    await api('capacity',cap);dialog.close();await load();
  }
 }
 async function action(a,v){
+ if(a.startsWith("studio-"))return Studio.open(a,v);
+ if(a.startsWith('money-'))return Finance.open(a,v);
+ if(a.startsWith('life-'))return Life.open(a,v);
  switch(a){
  case 'close':dialog.close();break;
  case 'go':await go(v);break;
@@ -364,6 +395,8 @@ async function action(a,v){
  case 'sample':await api('sample',{});await load();break;
  case 'addStep':if($$('.stepEdit').length<8)$('#steps').insertAdjacentHTML('beforeend',stepFields());else throw Error('Use up to eight steps.');break;
  case 'task':taskForm();break;
+ case 'pin':pinForm(v);break;
+ case 'releasePin':await api('pins',{key:v,token:state.schedule.pins[v].token});await load();break;
  case 'day':day=Number(v);await render();break;
  case 'override':capacity(v);break;
  case 'availability':capacity('');break;
@@ -496,5 +529,5 @@ async function init(){
    }
  }
 }
-setInterval(()=>{if(!dialog.open&&!document.hidden&&section==='Week')load().catch(error)},60000);
+setInterval(()=>{if(!dialog.open&&!document.hidden&&['Week','Roadmap'].includes(section))load().catch(error)},60000);
 init().catch(error);
