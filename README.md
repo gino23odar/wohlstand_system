@@ -61,6 +61,10 @@ The in-app Load sample project button populates whichever empty workspace is ope
 - Exclusion removes a source from planning and the active search index after processing. It retains history and can be reversed. A single source entry belongs to one question. Cite the same origin on each question that needs it.
 - The weekly template supports one daily window plus one-day exceptions. The rolling week uses America/Lima and omits past minutes. Today's remaining time advances while Week is open. Completed tasks are recorded independently. Generated task identity uses the branch, research question, phase and title. Changing those values intentionally creates a new step. Completion history remains in Activity. Manual tasks survive branch rebuilds. An unmet or retired prerequisite leaves a dependent task in the backlog.
 
+## Choose your priorities
+
+Open **Profile** to edit the ten life areas and link roadmap goals. Set a measurable target and a minimum or maximum you want to protect. You can cap how many minutes the next seven days may contain or explicitly authorize an intensive period. Review the resulting order in **Week**. See [how adaptive planning works](docs/Adaptive-planning.md) for the formula and a walkthrough.
+
 ## Optional AI
 
 **No provider** is the default. All accepted information and deterministic calculations are local. Neither background worker jobs nor full rebuilds send prompts to language models.
@@ -84,6 +88,7 @@ Stop the app before copying `planner.sqlite3` and any matching `-wal` and `-shm`
 | Local API, provider routing, source review and launch options | app.py |
 | Decision rules, proposals, projections, version traces and calendar | planning.py, engine.py, schedule.py |
 | SQLite schema, indexing, leases, retries, job metrics and event cursor | schema.sql, jobs.py |
+| Personal objectives, protected limits and priority scores | life.py, static/life.js, test_life.py |
 | Local file extraction and monitored reads | documents.py |
 | ChatGPT local authorization and streaming responses | accounts.py |
 | No-build browser interface | static/ |

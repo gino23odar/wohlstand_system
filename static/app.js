@@ -5,6 +5,7 @@ const usage='<a target="_blank" rel="noreferrer" href="https://chatgpt.com/setti
 const icons={Roadmap:'M4 20V4m0 2 5-2 6 2 5-2v10l-5 2-6-2-5 2M9 4v10m6-8v10',
 Evidence:'M4 3h12v15H4zM8 7h4m-4 4h5m7-5v15H7',
 Week:'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5',
+Profile:'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2z',
 Activity:'M2 12h5l3-8 4 16 3-8h5',
 Models:'M12 3 2 8l10 5 10-5zM2 12l10 5 10-5M2 16l10 5 10-5',
 plus:'M12 5v14M5 12h14',update:'M4 10a8 8 0 1 1 1 7M4 4v6h6',
@@ -107,8 +108,9 @@ function dayTasks(i){
 }
 function week(){
   const s=state.schedule,complete=state.tasks.filter(t=>t.done);
-  const total=state.days.reduce((n,d)=>n+d.free,0), used=s.blocks.reduce((v,[a,b])=>v+b-a,0);
+  const total=Math.min(state.strategy.minutes ?? 10080,state.days.reduce((n,d)=>n+d.free,0)), used=s.blocks.reduce((v,[a,b])=>v+b-a,0);
   return `<div class="stack">${title('Next seven days',btn('Add task','task')+btn('Edit availability','availability','','main'))}
+  ${Life.weekNote()}
   <section class="panel stack"><div class="spread"><h2>${used} of ${total} min scheduled</h2><small>America/Lima · remaining time only</small></div>
   <div class="daygrid">${state.days.map((d,i)=>{
     const amount=s.blocks.reduce((n,[a,b])=>n+(Math.floor(a/1440)===i?b-a:0),0);
@@ -310,8 +312,8 @@ async function render(){
  $('#section').textContent=section;
  $('#version').textContent='r'+state.base;
  $('#date').textContent=dateText(state.days[0].date)+' · Lima';
- $('#nav').innerHTML=Object.keys(icons).slice(0,5).map(n=>`<button data-act="go" data-val="${n}" ${active===n?'aria-current="page"':''}>${icon(n)}${n}${n==='Evidence'&&state.updates?' •':''}</button>`).join('');
- const body=await ({Roadmap:roadmap,Week:week,Models:models,Activity:activity,Evidence:evidence})[active]();
+ $('#nav').innerHTML=['Roadmap','Evidence','Week','Profile','Activity','Models'].map(n=>`<button data-act="go" data-val="${n}" ${active===n?'aria-current="page"':''}>${icon(n)}${n}${n==='Evidence'&&state.updates?' •':''}</button>`).join('');
+ const body=await ({Roadmap:roadmap,Week:week,Profile:Life.page,Models:models,Activity:activity,Evidence:evidence})[active]();
  if(active===section){
    main.innerHTML=body;
    $$('[data-act="login"]').forEach(b=>b.setAttribute('data-oai-siwc-button',''));
@@ -336,6 +338,7 @@ async function submit(f){
  const data=new FormData(f),v=Object.fromEntries(data);
  if(f.id==='searchForm'){search=v.q;cursors=[0];await render();return}
  const action=f.dataset.form;
+ if(action.startsWith('life-'))return Life.submit(action,v);
  if(action==='brief'){
    const {branch,title,question,short,medium,long,week}=v;
    const steps=data.getAll('step').map((t,i)=>({title:t,minutes:+data.getAll('duration')[i]}));
@@ -357,6 +360,7 @@ async function submit(f){
  }
 }
 async function action(a,v){
+ if(a.startsWith('life-'))return Life.open(a,v);
  switch(a){
  case 'close':dialog.close();break;
  case 'go':await go(v);break;
