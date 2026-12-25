@@ -87,6 +87,14 @@ def check(page):
     expect(button("releasePin")).to_be_visible()
     button("releasePin").click()
     expect(button("releasePin")).not_to_be_visible()
+    page.locator('[data-done]:enabled').first.check()
+    expect(page.locator("main")).to_contain_text("Completed · 1")
+    goto("Strategy")
+    button("studio-tab","results").click()
+    button("studio-results-log").click()
+    field("actual").fill("37")
+    submit()
+    expect(main).to_contain_text("37 actual")
     # Additional workflows
 
 

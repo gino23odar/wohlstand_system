@@ -106,3 +106,12 @@ CREATE TABLE IF NOT EXISTS task_pin(
  id TEXT PRIMARY KEY, title TEXT NOT NULL, day TEXT NOT NULL,
  start INTEGER NOT NULL CHECK(start BETWEEN 0 AND 1439), token TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS work_log(
+ id INTEGER PRIMARY KEY, task TEXT NOT NULL, title TEXT NOT NULL,
+ completed INTEGER NOT NULL, original INTEGER NOT NULL, planned INTEGER NOT NULL,
+ actual INTEGER, outcome TEXT, notes TEXT NOT NULL DEFAULT '',
+ version INTEGER NOT NULL DEFAULT 0, reopened INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS work_recent ON work_log(reopened,completed DESC);
+CREATE INDEX IF NOT EXISTS work_by_task ON work_log(task,reopened);

@@ -44,3 +44,9 @@ The paired advantage subtracts the value of time once at the end. Compare P10, m
 Use **Week → Pin** on an actionable task. Choose a local date and time inside the next seven days. Pinning reserves the whole task and its minutes. A change cannot silently displace another commitment. **Change this day** sets a date-specific start, available minutes and longest acceptable task. Use zero minutes for a day off. The weekly default removes that exception.
 
 If a pin passes, loses its task or stops fitting, Week explains the conflict. Move it or release it. Other eligible work can still be scheduled. Completing a task clears its pin. Changes to available time, focus or pins leave evidence untouched.
+
+## 10 · Results
+
+Mark a task done in Week, then open **Strategy → Results** to record actual minutes, an outcome and optional notes. New completions retain both original and planned durations. Existing workspaces keep their earlier completion history in Activity. Reopening a task preserves its log but excludes it from results.
+
+The report compares the last seven Lima calendar days through today with the preceding seven. Totals for planned and actual effort use the same measured tasks. After three measurements, the median ratio of actual to original time across the latest 30 measured tasks suggests a factor from 50% to 200%. Applying it is a separate confirmation. Unfinished work uses the original estimate multiplied by the selected factor, rounded up. Reset to 100% at any time.
