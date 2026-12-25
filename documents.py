@@ -105,7 +105,8 @@ def fetch_text(url):
                 if resp.status!=200:
                     raise InputError(f"HTTP {resp.status}. Use a direct public link or paste the text.")
                 typ=resp.headers.get_content_type()
-                if typ not in ("text/html","text/plain","text/markdown","application/xhtml+xml","application/json"):
+                if typ not in ("text/html","text/plain","text/markdown","application/xhtml+xml","application/json",
+                                "application/xml","text/xml","application/rss+xml","application/atom+xml"):
                     raise InputError("Use a public text or HTML page. Import PDFs as local files.")
                 buf=bytearray()
                 while len(buf)<=MAX_BYTES and time.monotonic()-t<45:
