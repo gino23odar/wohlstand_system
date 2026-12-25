@@ -38,3 +38,9 @@ Each request sends the query and at most 16 new titles and excerpts to the selec
 Choose a saved option and enter starting funds, a monthly surplus or deficit, and low, most likely and high annual growth. Zero defaults assume no growth. Each of 1,000 paired trials draws a triangular annual rate each year, compounds positive balances monthly and applies the same net inflows and rates on both paths. The project pays the upfront cost immediately. Its one-time outcome is sampled independently at the specified month end. Cash below zero incurs no borrowing rate in the model but is flagged as a shortfall. No taxes, financing, inflation or other cash movements are inferred.
 
 The paired advantage subtracts the value of time once at the end. Compare P10, median and P90 and rerun with other assumptions. Sensitivity shifts success probability by ±10 percentage points, clamped to 0–100. The same inputs, option version and seed reproduce the trial stream. Outputs are simulations in floating point, separate from the financial ledger.
+
+## 09 · Calendar
+
+Use **Week → Pin** on an actionable task. Choose a local date and time inside the next seven days. Pinning reserves the whole task and its minutes. A change cannot silently displace another commitment. **Change this day** sets a date-specific start, available minutes and longest acceptable task. Use zero minutes for a day off. The weekly default removes that exception.
+
+If a pin passes, loses its task or stops fitting, Week explains the conflict. Move it or release it. Other eligible work can still be scheduled. Completing a task clears its pin. Changes to available time, focus or pins leave evidence untouched.

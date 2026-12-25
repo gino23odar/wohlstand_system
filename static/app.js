@@ -74,7 +74,8 @@ function taskrow(t,time='',showBranch=false){
   return `<div class="row"><div class="task ${t.done?'finished':''}"><label>
   <input type="checkbox" data-done="${h(t.key)}" ${t.done?'checked':''} ${disabled&&!t.done?'disabled':''}>
   <span>${h(t.title)}${showBranch?`<br><small>${h(b?.config.title)}</small>`:''}${disabled&&!t.done?'<br><small>Waiting on preceding work</small>':''}</span></label></div>
-  <span class="time">${h(time||t.minutes+' min')}</span></div>`;
+  <span class="time">${h(time||t.minutes+' min')}</span>${section==='Week'&&!t.done&&!disabled?
+    btn(state.schedule.pins[t.key]?'Pinned':'Pin','pin',t.key,'small'):''}</div>`;
 }
 function roadmap(){
   const g=goal();
@@ -113,6 +114,10 @@ function week(){
   const total=Math.min(state.strategy.minutes ?? 10080,state.days.reduce((n,d)=>n+d.free,0)), used=s.blocks.reduce((v,[a,b])=>v+b-a,0);
   return `<div class="stack">${title('Next seven days',btn('Add task','task')+btn('Edit availability','availability','','main'))}
   ${Life.weekNote()}
+  ${Object.values(s.pins).map(p=>`<div class="callout spread ${s.reasons[p.id]?'warn':''}">
+    <div><strong>${h(p.title)}</strong> · ${h(p.day)} ${clock(p.start)}
+    ${s.reasons[p.id]?`<br>${h(s.reasons[p.id])}`:''}</div>
+    <div class="toolbar">${currentTask(p.id)?btn('Move','pin',p.id,'small'):''}${btn('Release','releasePin',p.id,'link')}</div></div>`).join('')}
   <section class="panel stack"><div class="spread"><h2>${used} of ${total} min scheduled</h2><small>America/Lima · remaining time only</small></div>
   <div class="daygrid">${state.days.map((d,i)=>{
     const amount=s.blocks.reduce((n,[a,b])=>n+(Math.floor(a/1440)===i?b-a:0),0);
@@ -124,6 +129,15 @@ function week(){
   <div>${s.backlog.map(k=>taskrow(currentTask(k),'',true)).join('')||'<small>All pending work fits this week.</small>'}</div></section></div>
   <section class="panel stack"><h2>Completed · ${complete.length}</h2><div>${complete.map(t=>taskrow(t,'',true)).join('')||'<small>No completed tasks on the current plan.</small>'}</div></section></div>`;
 }
+function pinForm(key){
+  const p=state.schedule.pins[key], b=state.schedule.blocks.find(x=>x[2]===key);
+  const chosen=p?.day||state.days[b?Math.floor(b[0]/1440):day].date;
+  const pick=state.days.find(d=>d.date===chosen)||state.days[0];
+  modal('Pin work in Lima time',`<p>${h(currentTask(key).title)}</p><input type="hidden" name="key" value="${h(key)}">`+
+    select('day','Day',state.days.map(d=>opt(d.date,dateText(d.date),pick.date)).join(''))+
+    field('start','Start time',clock(p?.start??b?.[0]??pick.start),'required type="time"')+
+    '<small>Pin a task only after its prerequisites are complete. Time changes that affect this commitment will need review.</small>',save('Pin work'),'pin');
+}
 function capacity(i){
  const one=i!=='',items=one?[state.days[+i]]:state.capacity.weekly;
  const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
@@ -132,6 +146,7 @@ function capacity(i){
  ${items.map((v,n)=>`<div class="fieldrow"><strong>${one?dateText(v.date):days[n]}</strong>
  <input aria-label="Start ${n+1}" type="time" name="start${n}" required value="${clock(v.start)}">
  <input aria-label="Minutes ${n+1}" type="number" min="0" max="1440" name="minutes${n}" required value="${v.minutes}"><span></span></div>`).join('')}
+ ${one?field('focus','Longest task today in minutes',items[0].focus??1440,'type="number" required min="5" max="1440"'):''}
  <input type="hidden" name="which" value="${i}">${one?'':`<small>${state.days.filter(d=>state.capacity.overrides[d.date]).length} date overrides in the next seven days. Choose a day on the Week page to change an override.</small>`}`,
  (one?btn('Use weekly default','defaultDay',i):btn('Cancel','close'))+'<button class="main" type="submit">Replan time</button>','capacity');
 }
@@ -356,9 +371,12 @@ async function submit(f){
  }else if(action==='task'){
    await api('tasks',{...v,minutes:+v.minutes,priority:+v.priority,after:v.after||null});
    scope=v.branch;dialog.close();await load();
+ }else if(action==='pin'){
+   await api('pins',{key:v.key,token:state.schedule.pins[v.key]?.token||null,day:v.day,start:mins(v.start)});
+   dialog.close();await load();
  }else if(action==='capacity'){
    const cap=JSON.parse(JSON.stringify(state.capacity));
-   if(v.which!=='')cap.overrides[state.days[+v.which].date]={start:mins(v.start0),minutes:+v.minutes0};
+   if(v.which!=='')cap.overrides[state.days[+v.which].date]={start:mins(v.start0),minutes:+v.minutes0,focus:+v.focus};
    else cap.weekly=cap.weekly.map((_,i)=>({start:mins(v['start'+i]),minutes:+v['minutes'+i]}));
    await api('capacity',cap);dialog.close();await load();
  }
@@ -374,6 +392,8 @@ async function action(a,v){
  case 'sample':await api('sample',{});await load();break;
  case 'addStep':if($$('.stepEdit').length<8)$('#steps').insertAdjacentHTML('beforeend',stepFields());else throw Error('Use up to eight steps.');break;
  case 'task':taskForm();break;
+ case 'pin':pinForm(v);break;
+ case 'releasePin':await api('pins',{key:v,token:state.schedule.pins[v].token});await load();break;
  case 'day':day=Number(v);await render();break;
  case 'override':capacity(v);break;
  case 'availability':capacity('');break;

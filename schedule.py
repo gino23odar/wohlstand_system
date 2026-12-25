@@ -12,7 +12,7 @@ class Task:
     after: tuple[str, ...] = ()
 
 
-def schedule(tasks, windows, *, done=(), pins=None, rank=None, budget=None):
+def schedule(tasks, windows, *, done=(), pins=None, rank=None, budget=None, focus=None):
     """Return proposed blocks, backlog and conflicts. An invalid pin needs review."""
     tasks, windows, pins = list(tasks), sorted(windows), dict(pins or {})
     if budget is not None and (type(budget) is not int or budget < 0):
@@ -27,22 +27,33 @@ def schedule(tasks, windows, *, done=(), pins=None, rank=None, budget=None):
     list(TopologicalSorter({t.key: t.after for t in tasks}).static_order())
     done = set(done)
     pending = set(lookup) - done
-    blocks, conflicts = [], []
-    # Conservative prototype. Only lock already actionable work.
+    blocks, conflicts, reasons = [], [], {}
+    limits = focus or {}
+    # An invalid commitment stays visible and cannot be silently moved.
     for key, start in sorted(pins.items(), key=lambda pair: pair[1]):
         if key in done:
             continue
         t = lookup.get(key)
-        if (not t or t.minutes > remaining or not set(t.after) <= done or type(start) is not int
-            or not any(s <= start and start + t.minutes <= e for s, e in windows)
-            or any(start < e and s < start + t.minutes for s, e, _ in blocks)):
+        if not t:
+            reasons[key] = "This task is no longer on the active plan"
+        elif not set(t.after) <= done:
+            reasons[key] = "Finish prerequisites first"
+        elif type(start) is not int or not any(s <= start and start+t.minutes <= e for s,e in windows):
+            reasons[key] = "Outside remaining availability"
+        elif t.minutes > limits.get(start // 1440, 1440):
+            reasons[key] = "Longer than the day's focus limit"
+        elif any(start < e and s < start+t.minutes for s,e,_ in blocks):
+            reasons[key] = "Overlaps another commitment"
+        elif t.minutes > remaining:
+            reasons[key] = "Exceeds the remaining weekly budget"
+        if key in reasons:
             conflicts.append(key)
             continue
         blocks.append((start, start + t.minutes, key))
         pending.remove(key)
         remaining -= t.minutes
-    if conflicts:
-        # Don't silently unpin work or book through a conflict.
+    if conflicts and focus is None:
+        # Preserve conservative behavior for standalone scheduler users.
         return dict(blocks=sorted(blocks), backlog=sorted(pending), conflicts=conflicts)
     free = []
     for lo, hi in windows:
@@ -59,7 +70,8 @@ def schedule(tasks, windows, *, done=(), pins=None, rank=None, budget=None):
     for lo, hi in free:
         cursor = lo
         while cursor < hi:
-            ready = [lookup[k] for k in pending if lookup[k].minutes <= min(hi - cursor, remaining)
+            ready = [lookup[k] for k in pending if k not in reasons
+                     and lookup[k].minutes <= min(hi-cursor, remaining, limits.get(cursor//1440,1440))
                      and all(p in finished and finished[p] <= cursor for p in lookup[k].after)]
             if not ready:
                 break
@@ -70,4 +82,4 @@ def schedule(tasks, windows, *, done=(), pins=None, rank=None, budget=None):
             pending.remove(t.key)
             remaining -= t.minutes
             cursor = end
-    return dict(blocks=sorted(blocks), backlog=sorted(pending), conflicts=[])
+    return dict(blocks=sorted(blocks), backlog=sorted(pending), conflicts=conflicts, reasons=reasons)

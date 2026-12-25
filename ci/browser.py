@@ -74,6 +74,19 @@ def check(page):
     button("studio-tab", "sim").click()
     page.locator('[data-form="studio-sim-run"] button[type=submit]').click()
     expect(page.locator("#simulation")).to_contain_text("beat waiting")
+    goto("Week")
+    button("override","0").click()
+    field("minutes0").fill("0")
+    submit()
+    expect(button("day","0")).to_contain_text("0 / 0m")
+    button("day","1").click()
+    button("pin").click()
+    field("day").select_option(index=1)
+    field("start").fill("18:00")
+    submit()
+    expect(button("releasePin")).to_be_visible()
+    button("releasePin").click()
+    expect(button("releasePin")).not_to_be_visible()
     # Additional workflows
 
 
