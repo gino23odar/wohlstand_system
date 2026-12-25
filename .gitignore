@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.sqlite*
+*.db*
+.env*
+chatgpt-session*
+*.bin
+.DS_Store
+.pytest_cache/
+data/
+backups/
+exports/
+*.log
+*.pem
+*.key

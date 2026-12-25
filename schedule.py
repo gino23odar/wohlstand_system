@@ -1,0 +1,68 @@
+"""Greedy packing for one person's open time. Offsets are integer local minutes."""
+from dataclasses import dataclass
+from graphlib import TopologicalSorter
+
+
+@dataclass(frozen=True)
+class Task:
+    key: str
+    title: str
+    minutes: int
+    priority: int
+    after: tuple[str, ...] = ()
+
+
+def schedule(tasks, windows, *, done=(), pins=None):
+    """Return proposed blocks, backlog and conflicts. An invalid pin needs review."""
+    tasks, windows, pins = list(tasks), sorted(windows), dict(pins or {})
+    lookup = {t.key: t for t in tasks}
+    if len(lookup) != len(tasks) or any(type(t.minutes) is not int or t.minutes <= 0 for t in tasks):
+        raise ValueError("Tasks need unique IDs and positive integer minutes")
+    if (any(type(s) is not int or type(e) is not int or s < 0 or s >= e for s, e in windows)
+            or any(b[0] < a[1] for a, b in zip(windows, windows[1:]))):
+        raise ValueError("Bad or overlapping availability")
+    list(TopologicalSorter({t.key: t.after for t in tasks}).static_order())
+    done = set(done)
+    pending = set(lookup) - done
+    blocks, conflicts = [], []
+    # Conservative prototype. Only lock already actionable work.
+    for key, start in sorted(pins.items(), key=lambda pair: pair[1]):
+        if key in done:
+            continue
+        t = lookup.get(key)
+        if (not t or not set(t.after) <= done or type(start) is not int
+            or not any(s <= start and start + t.minutes <= e for s, e in windows)
+            or any(start < e and s < start + t.minutes for s, e, _ in blocks)):
+            conflicts.append(key)
+            continue
+        blocks.append((start, start + t.minutes, key))
+        pending.remove(key)
+    if conflicts:
+        # Don't silently unpin work or book through a conflict.
+        return dict(blocks=sorted(blocks), backlog=sorted(pending), conflicts=conflicts)
+    free = []
+    for lo, hi in windows:
+        cursor = lo
+        for start, end, _ in blocks:
+            if lo <= start < hi:
+                if cursor < start:
+                    free.append((cursor, start))
+                cursor = end
+        if cursor < hi:
+            free.append((cursor, hi))
+    finished = {k: 0 for k in done}
+    finished.update({k: end for _, end, k in blocks})
+    for lo, hi in free:
+        cursor = lo
+        while cursor < hi:
+            ready = [lookup[k] for k in pending if lookup[k].minutes <= hi - cursor
+                     and all(p in finished and finished[p] <= cursor for p in lookup[k].after)]
+            if not ready:
+                break
+            t = min(ready, key=lambda x: (-x.priority, x.key))
+            end = cursor + t.minutes
+            blocks.append((cursor, end, t.key))
+            finished[t.key] = end
+            pending.remove(t.key)
+            cursor = end
+    return dict(blocks=sorted(blocks), backlog=sorted(pending), conflicts=[])

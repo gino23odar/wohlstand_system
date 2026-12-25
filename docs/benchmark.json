@@ -1,0 +1,16 @@
+{
+  "python": "3.12.16",
+  "sqlite": "3.55.0",
+  "requested_jobs": 2000,
+  "empty_jobs_per_sec": 28775.1,
+  "p95_claim_ms": 0.009,
+  "batch_drain_sec": 0.0695,
+  "synthetic_events": 100000,
+  "append_250_batch_sec": 0.1836,
+  "read_stream_sec": 0.039,
+  "records_per_sec_read": 2564096,
+  "indexed_sources": 1000,
+  "indexed_per_sec": 12813.0,
+  "p95_edit_ms": 1.557,
+  "scope": "Single worker on a temporary local disk. No model, network or broker. Journal read only, no projection."
+}
