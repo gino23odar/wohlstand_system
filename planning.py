@@ -1,5 +1,5 @@
 """One question per branch. All financial or business criteria are user-defined."""
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 import json
@@ -398,6 +398,10 @@ def summary(db,now=None, *, inside_transaction=False):
         for row in db.execute("SELECT id,title,minutes,priority,after_id FROM custom_task"):
             work.append(Task(*row[:4],(row[4],) if row[4] else ()))
         done={r[0] for r in db.execute("SELECT id FROM progress")}
+        original = {t.key:t.minutes for t in work}
+        multiplier = jobs.setting(db,"effort_percent",100)
+        if multiplier != 100:
+            work = [replace(t,minutes=(t.minutes*multiplier+99)//100) if t.key not in done else t for t in work]
         capacity=jobs.setting(db,"capacity",dict(weekly=[dict(start=1080,minutes=90) for _ in range(7)],overrides={}))
         windows=[]
         days=[]
@@ -419,7 +423,7 @@ def summary(db,now=None, *, inside_transaction=False):
         result = schedule(work, windows, done=done, rank=strategy.rank, budget=strategy.profile.minutes,
                           pins=offsets, focus=limits)
         result["pins"] = pins
-        return dict(base=base,goals=list(all_goals.values()),tasks=[dict(**asdict(t),done=t.key in done) for t in work],
+        return dict(base=base,goals=list(all_goals.values()),tasks=[dict(**asdict(t),original=original[t.key],done=t.key in done) for t in work],
                     schedule=result,strategy=strategy.summary(),days=days,capacity=capacity,demo=jobs.setting(db,"demo",False),
                     sources=db.execute("SELECT count(*) FROM catalog WHERE active=1").fetchone()[0],
                     updates=db.execute("SELECT count(*) FROM monitor WHERE proposal IS NOT NULL").fetchone()[0])

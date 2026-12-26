@@ -29,6 +29,7 @@ import decisions
 import knowledge
 import discovery
 import simulation
+import feedback
 import planning as plan
 
 STATIC=Path(__file__).parent/"static"
@@ -157,6 +158,7 @@ def create(root,port=8765,background=True):
     app.include_router(knowledge.router)
     app.include_router(discovery.router)
     app.include_router(simulation.router)
+    app.include_router(feedback.router)
     app.state.dbpath=dbpath
 
     @app.middleware("http")
@@ -339,18 +341,26 @@ def create(root,port=8765,background=True):
     @app.post("/api/done")
     def done(data:Completion):
         with jobs.connect(dbpath) as db,db:
-            items={a["key"]:a for a in plan.summary(db)["tasks"]}
+            db.execute("BEGIN IMMEDIATE")
+            items={a["key"]:a for a in plan.summary(db,inside_transaction=True)["tasks"]}
             if data.key not in items:
                 raise ValueError("Task is no longer in the active plan.")
+            current = items[data.key]
+            if current["done"] == data.done:
+                return {"ok":True}
             if data.done:
                 if any(not db.execute("SELECT 1 FROM progress WHERE id=?",(i,)).fetchone() for i in items[data.key]["after"]):
                     raise ValueError("Finish the previous step first.")
                 db.execute("DELETE FROM task_pin WHERE id=?", (data.key,))
-                db.execute("INSERT OR REPLACE INTO progress VALUES(?,?,?)",(data.key,int(time.time()),items[data.key]["title"]))
+                stamp = int(time.time())
+                db.execute("INSERT INTO progress VALUES(?,?,?)",(data.key,stamp,current["title"]))
+                db.execute("""INSERT INTO work_log(task,title,completed,original,planned)
+                             VALUES(?,?,?,?,?)""",(data.key,current["title"],stamp,current["original"],current["minutes"]))
             else:
                 if any(t["done"] and data.key in t["after"] for t in items.values()):
                     raise ValueError("Reopen the dependent step first.")
                 db.execute("DELETE FROM progress WHERE id=?",(data.key,))
+                db.execute("UPDATE work_log SET reopened=1 WHERE task=? AND reopened=0",(data.key,))
             jobs.emit(db,"task.done" if data.done else "task.reopened",data.key,0)
         return {"ok":True}
 
