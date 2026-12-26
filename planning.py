@@ -365,6 +365,7 @@ def trace(db,item,live=True,version=None):
 
 
 class Window(Form):
+    focus: int = Field(default=1440, strict=True, ge=5, le=1440)
     start:int=Field(ge=0,lt=1440)
     minutes:int=Field(ge=0,le=1440)
     @model_validator(mode="after")
@@ -411,7 +412,13 @@ def summary(db,now=None, *, inside_transaction=False):
                 windows.append((i*1440+start,i*1440+end))
             days.append(dict(date=day.isoformat(),**value,free=max(0,end-start)))
         strategy = life.Strategy(db, now.date())
-        result = schedule(work, windows, done=done, rank=strategy.rank, budget=strategy.profile.minutes)
+        pins = {r["id"]: dict(r) for r in db.execute("SELECT * FROM task_pin")}
+        offsets = {key: (date.fromisoformat(r["day"])-now.date()).days*1440+r["start"]
+                   for key,r in pins.items()}
+        limits = {i:day.get("focus",1440) for i,day in enumerate(days)}
+        result = schedule(work, windows, done=done, rank=strategy.rank, budget=strategy.profile.minutes,
+                          pins=offsets, focus=limits)
+        result["pins"] = pins
         return dict(base=base,goals=list(all_goals.values()),tasks=[dict(**asdict(t),done=t.key in done) for t in work],
                     schedule=result,strategy=strategy.summary(),days=days,capacity=capacity,demo=jobs.setting(db,"demo",False),
                     sources=db.execute("SELECT count(*) FROM catalog WHERE active=1").fetchone()[0],

@@ -43,6 +43,13 @@ class AddTask(plan.Form):
     after:str|None=None
 
 
+class Pin(plan.Form):
+    key: str = Field(min_length=1,max_length=150)
+    token: str | None = None
+    day: str | None = None
+    start: int = Field(default=0,strict=True,ge=0,lt=1440)
+
+
 class Completion(plan.Form):
     key:str
     done:bool
@@ -302,6 +309,33 @@ def create(root,port=8765,background=True):
                                                                        data.priority,data.after))
         return {"id":k}
 
+    @app.post("/api/pins")
+    def pin(data: Pin):
+        with jobs.connect(dbpath) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            now = datetime.now(plan.TZ)
+            view = plan.summary(db, now, inside_transaction=True)
+            previous = view["schedule"]["pins"].get(data.key)
+            if (previous or {}).get("token") != data.token:
+                raise ValueError("Commitment changed. Reopen Week.")
+            if data.day is None:
+                if not previous:
+                    raise ValueError("No such commitment.")
+                db.execute("DELETE FROM task_pin WHERE id=?", (data.key,))
+            else:
+                task = next((t for t in view["tasks"] if t["key"]==data.key and not t["done"]), None)
+                if not task or data.day not in {d["date"] for d in view["days"]}:
+                    raise ValueError("Choose pending work in the next seven days.")
+                db.execute("INSERT OR REPLACE INTO task_pin VALUES(?,?,?,?,?)",
+                           (data.key, task["title"], data.day, data.start, uuid.uuid4().hex))
+                revised = plan.summary(db, now, inside_transaction=True)["schedule"]
+                if data.key in revised["conflicts"]:
+                    raise ValueError(revised["reasons"][data.key])
+                if set(revised["conflicts"]) - set(view["schedule"]["conflicts"]):
+                    raise ValueError("This would displace another commitment.")
+            jobs.emit(db, "task.pinned" if data.day else "task.released", data.key, 0)
+            return {"ok": True}
+
     @app.post("/api/done")
     def done(data:Completion):
         with jobs.connect(dbpath) as db,db:
@@ -311,6 +345,7 @@ def create(root,port=8765,background=True):
             if data.done:
                 if any(not db.execute("SELECT 1 FROM progress WHERE id=?",(i,)).fetchone() for i in items[data.key]["after"]):
                     raise ValueError("Finish the previous step first.")
+                db.execute("DELETE FROM task_pin WHERE id=?", (data.key,))
                 db.execute("INSERT OR REPLACE INTO progress VALUES(?,?,?)",(data.key,int(time.time()),items[data.key]["title"]))
             else:
                 if any(t["done"] and data.key in t["after"] for t in items.values()):
