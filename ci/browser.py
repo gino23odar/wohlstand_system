@@ -48,6 +48,13 @@ def check(page):
     page.set_viewport_size({"width": 390, "height": 860})
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.set_viewport_size({"width": 1280, "height": 900})
+    goto("Strategy")
+    button("studio-compare-new").click()
+    for key, value in {"title":"Pilot", "gain":"900", "downside":"0", "cost":"0", "hours":"0.5",
+                       "hourly":"30", "chance":"70", "assumption":"Demand", "reconsider":"No renewals"}.items():
+        field(key).fill(value)
+    submit()
+    expect(main).to_contain_text("615.00")
     # Additional workflows
 
 

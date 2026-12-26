@@ -116,7 +116,7 @@ hr{border:none;border-top:1px solid var(--line);width:100%;margin:0}
 .siwc{background:#161616;border-color:#161616;color:white;font-size:15px;border-radius:24px;padding:12px 21px}
 .siwc:hover{background:#303030}
 @media(max-width:1100px){.split{grid-template-columns:1fr}.four{grid-template-columns:repeat(2,minmax(0,1fr))}.daygrid button{padding:8px}}
-@media(max-width:900px){aside{position:static;width:auto;padding:13px 15px 10px;gap:12px}.brand{margin:0}.brand svg{width:27px;height:27px}.local{display:none}.content{margin:0}nav{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}nav button,nav button:hover{justify-content:center;font-size:13px;gap:6px;padding:10px 5px}header{display:none}main{padding-top:23px}}
+@media(max-width:900px){aside{position:static;width:auto;padding:13px 15px 10px;gap:12px}.brand{margin:0}.brand svg{width:27px;height:27px}.local{display:none}.content{margin:0}nav{grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}nav button,nav button:hover{justify-content:center;font-size:13px;gap:6px;padding:10px 5px}header{display:none}main{padding-top:23px}}
 @media(max-width:660px){.two,.three{grid-template-columns:1fr}.fieldrow{grid-template-columns:1fr 95px 65px auto}.bar{gap:8px}.hero{padding:20px}.hero .copy{max-width:none}.hero .art{opacity:.3}.panel{padding:16px}.daygrid{grid-template-columns:repeat(4,minmax(0,1fr))}.daygrid button{font-size:12px}main{padding:18px 12px 42px}h1{font-size:27px}nav button,nav button:hover{flex-direction:column;padding:8px 2px;font-size:12px}aside{padding:12px 7px}.row{gap:7px;flex-wrap:wrap}.selectgoal{max-width:none}.two.tight{gap:12px}.task{flex-basis:70%}dialog .inner,dialog .head,dialog .foot{padding:15px}#notice{width:max-content}.step{padding-left:25px}.fieldrow input{width:100%;font-size:13px}.measure{font-size:22px}.four{gap:9px}.four .panel{padding:12px}}
 
 aside{top:0;left:0;bottom:0}
@@ -153,5 +153,5 @@ aside{top:0;left:0;bottom:0}
 .zero{position:absolute;width:100%;height:1px;background:#b9cfc7}
 .money-bar{position:absolute;left:50%;transform:translateX(-50%);width:min(68%,68px);border-radius:5px 5px 0 0;background:#33846d}
 .money-bar.loss{border-radius:0 0 5px 5px;background:#b06d33}
-@media(min-width:661px) and (max-width:825px){nav button,nav button:hover{flex-direction:column}}
+@media(min-width:661px) and (max-width:900px){nav button,nav button:hover{flex-direction:column}}
 @media(max-width:660px){.money-metrics .panel{padding:13px}.money-fields{gap:6px}.money-fields input{padding:9px 5px}.money-fields strong{font-size:13px}}
