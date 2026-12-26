@@ -30,6 +30,7 @@ import knowledge
 import discovery
 import simulation
 import feedback
+import signals
 import planning as plan
 
 STATIC=Path(__file__).parent/"static"
@@ -159,6 +160,7 @@ def create(root,port=8765,background=True):
     app.include_router(discovery.router)
     app.include_router(simulation.router)
     app.include_router(feedback.router)
+    app.include_router(signals.router)
     app.state.dbpath=dbpath
 
     @app.middleware("http")
