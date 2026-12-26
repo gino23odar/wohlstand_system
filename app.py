@@ -23,6 +23,7 @@ import accounts
 import documents
 import finance
 import jobs
+import retrieval
 import life
 import decisions
 import knowledge
@@ -360,6 +361,10 @@ def create(root,port=8765,background=True):
             return RedirectResponse("/#connected",status_code=303)
         except Exception:
             return RedirectResponse("/#denied",status_code=303)
+
+    @app.post("/api/retrieve")
+    def retrieve(data: retrieval.Query):
+        return retrieval.search(dbpath, data, labels, LOCAL)
 
     @app.get("/api/models")
     def models(provider:Literal["ollama","chatgpt"],ref:str=""):

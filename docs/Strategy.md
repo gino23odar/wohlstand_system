@@ -26,3 +26,9 @@ query {
 Add a watch with comma-separated phrases. An empty address scans the latest 250 active records from other goals and matches newly indexed passages. Supply a direct public HTTPS RSS or Atom feed to check its first 100 entries. Checks are queued immediately, then daily while running. **Check** requests another pass. Refresh the inbox for results.
 
 Matches are leads only. Verify the publisher and original passage before accepting one as evidence. An opportunity opens as an unsaved form with no assumed return. Repeated identical matches stay dismissed. Removing a watch clears its leads while keeping accepted research. Public requests go to the selected host without account credentials or local keywords.
+
+## 07 · Search
+
+Full-text search uses SQLite FTS5. The optional hybrid mode queries an installed Ollama embedding model at loopback port 11434. Select an embedding-capable model explicitly and configure Ollama for local-only use. An unavailable model leaves full-text mode available.
+
+Each request sends the query and at most 16 new titles and excerpts to the selected model. The semantic window covers the 256 most recently revised active sources for the goal. Repeat to fill the cache. Full-text search covers the active index. Up to 40 hits per method are combined by reciprocal rank with a constant of 60. The top 12 include the saved excerpt and a link to that exact revision. Text matches may occur elsewhere in the document. Review the source before relying on a match. Excluding or editing a source invalidates cached vectors and removes its old index row immediately.

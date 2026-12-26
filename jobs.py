@@ -97,6 +97,8 @@ def publish(db, run, draft):
                     origin=excluded.origin,stance=excluded.stance,risk=excluded.risk""",
                    (item,src["topic"],run,src["active"],src["title"],src["origin"],
                     src["stance"],src["assessment"]["risk"]))
+        db.execute("DELETE FROM embedding WHERE item=?",(item,))
+        db.execute("DELETE FROM search_index WHERE rowid=(SELECT id FROM catalog WHERE item=?)",(item,))
         db.execute("DELETE FROM monitor WHERE item=?",(item,))
         if src["active"] and src.get("watch"):
             db.execute("INSERT INTO monitor(item,rev,due) VALUES(?,?,?)",

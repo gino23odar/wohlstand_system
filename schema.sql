@@ -96,3 +96,8 @@ CREATE TABLE IF NOT EXISTS lead(
   seen REAL NOT NULL, dismissed INTEGER NOT NULL DEFAULT 0, UNIQUE(watch,fingerprint)
 );
 CREATE INDEX IF NOT EXISTS lead_state ON lead(dismissed,id);
+
+CREATE TABLE IF NOT EXISTS embedding(
+ item TEXT NOT NULL, rev INTEGER NOT NULL, model TEXT NOT NULL, vector TEXT NOT NULL,
+ PRIMARY KEY(item,model), FOREIGN KEY(item,rev) REFERENCES revision(item,run_id)
+);
