@@ -155,3 +155,13 @@ aside{top:0;left:0;bottom:0}
 .money-bar.loss{border-radius:0 0 5px 5px;background:#b06d33}
 @media(min-width:661px) and (max-width:900px){nav button,nav button:hover{flex-direction:column}}
 @media(max-width:660px){.money-metrics .panel{padding:13px}.money-fields{gap:6px}.money-fields input{padding:9px 5px}.money-fields strong{font-size:13px}}
+.map-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(245px,1fr);gap:16px;align-items:start}
+#graph-grid{display:grid;gap:34px;position:relative;background:radial-gradient(#dce9e4 1px, transparent 1px) 0 0/15px 15px,#fbfdfc}
+#graph-grid svg{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none}
+.map-row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;z-index:1;min-width:0}
+.map-row button{flex:1 1 115px;max-width:210px;min-width:0;display:grid;gap:3px;text-align:left;font-size:13px;padding:9px}
+.map-row small{font-size:11px;text-transform:uppercase}
+.map-row button.selected{border-color:var(--green);background:#e1f4e9;box-shadow:0 0 0 2px #84c7ac}
+#map-info{position:sticky;top:10px;max-height:90vh;overflow:auto}
+#map-info button{white-space:normal;overflow-wrap:anywhere;max-width:100%}
+@media(max-width:1000px){.map-layout{grid-template-columns:1fr}#map-info{position:static;grid-row:1;max-height:none}}

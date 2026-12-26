@@ -55,6 +55,12 @@ def check(page):
         field(key).fill(value)
     submit()
     expect(main).to_contain_text("615.00")
+    button("studio-tab", "map").click()
+    expect(page.locator("#graph-grid svg path").first).to_be_attached()
+    page.locator("#graph-grid button").filter(has_text="Account C").first.click()
+    expect(page.locator("#map-info")).to_contain_text("Open source revision")
+    button("studio-map-old").click()
+    expect(page.locator("#map-rev")).to_be_visible()
     # Additional workflows
 
 
