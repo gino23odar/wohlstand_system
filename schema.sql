@@ -85,3 +85,14 @@ CREATE TABLE IF NOT EXISTS strategy(
   body TEXT NOT NULL CHECK(json_valid(body)), modified REAL NOT NULL,
   PRIMARY KEY(kind,id)
 ) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS watch_slot(
+  item TEXT PRIMARY KEY, kind TEXT NOT NULL, revision INTEGER NOT NULL,
+  due REAL NOT NULL, checked REAL, message TEXT
+);
+CREATE TABLE IF NOT EXISTS lead(
+  id INTEGER PRIMARY KEY, watch TEXT NOT NULL, fingerprint TEXT NOT NULL,
+  title TEXT NOT NULL, locator TEXT NOT NULL, excerpt TEXT NOT NULL, origin TEXT NOT NULL,
+  seen REAL NOT NULL, dismissed INTEGER NOT NULL DEFAULT 0, UNIQUE(watch,fingerprint)
+);
+CREATE INDEX IF NOT EXISTS lead_state ON lead(dismissed,id);

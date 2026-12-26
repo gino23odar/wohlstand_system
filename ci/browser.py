@@ -61,6 +61,12 @@ def check(page):
     expect(page.locator("#map-info")).to_contain_text("Open source revision")
     button("studio-map-old").click()
     expect(page.locator("#map-rev")).to_be_visible()
+    button("studio-tab","news").click()
+    button("studio-news-new").click()
+    field("title").fill("Local test")
+    field("keywords").fill("report")
+    submit()
+    expect(main).to_contain_text("Local test")
     # Additional workflows
 
 

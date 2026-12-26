@@ -20,3 +20,9 @@ query {
   }
 }
 ```
+
+## 06 · Discovery
+
+Add a watch with comma-separated phrases. An empty address scans the latest 250 active records from other goals and matches newly indexed passages. Supply a direct public HTTPS RSS or Atom feed to check its first 100 entries. Checks are queued immediately, then daily while running. **Check** requests another pass. Refresh the inbox for results.
+
+Matches are leads only. Verify the publisher and original passage before accepting one as evidence. An opportunity opens as an unsaved form with no assumed return. Repeated identical matches stay dismissed. Removing a watch clears its leads while keeping accepted research. Public requests go to the selected host without account credentials or local keywords.
