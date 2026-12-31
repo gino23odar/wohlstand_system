@@ -106,7 +106,21 @@ def check(page):
     field("origin").fill("Demo")
     submit()
     expect(main).to_contain_text("Threshold reached")
-    # Additional workflows
+    button("studio-tab","review").click()
+    expect(main).to_contain_text("First review")
+    button("studio-review-preview").click()
+    expect(page.locator("#dialog")).to_contain_text("Review changes")
+    button("close").click()
+    button("studio-review-reviewed").click()
+    expect(main).to_contain_text("All reviews up to date")
+    goto("Roadmap")
+    expect(button("studio-tab","review")).not_to_be_visible()
+    goto("Strategy")
+    page.set_viewport_size({"width": 360, "height": 820})
+    for tab in ("compare","map","news","find","sim","results","signals","review"):
+        button("studio-tab",tab).click()
+        expect(button("studio-tab",tab)).to_have_class("pressed")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), tab
 
 
 def run():

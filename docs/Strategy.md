@@ -43,7 +43,7 @@ The paired advantage subtracts the value of time once at the end. Compare P10, m
 
 Use **Week → Pin** on an actionable task. Choose a local date and time inside the next seven days. Pinning reserves the whole task and its minutes. A change cannot silently displace another commitment. **Change this day** sets a date-specific start, available minutes and longest acceptable task. Use zero minutes for a day off. The weekly default removes that exception.
 
-If a pin passes, loses its task or stops fitting, Week explains the conflict. Move it or release it. Other eligible work can still be scheduled. Completing a task clears its pin. Changes to available time, focus or pins leave evidence untouched.
+If a pin passes, loses its task or stops fitting, Week explains the conflict. Move it or release it. Other eligible work can still be scheduled. During a pinned session only its remaining minutes count toward the rolling budget. After its end, unfinished work stays visible as a conflict. Completing a task clears its pin. Changes to available time, focus or pins leave evidence untouched.
 
 ## 10 · Results
 
@@ -56,3 +56,11 @@ The report compares the last seven Lima calendar days through today with the pre
 Link one economic or technology indicator to a goal. Enter the unit and an inclusive upper or lower trigger. Record readings with a source manually, or point to one number in a public HTTPS JSON response. For example, `/metrics/0/count` selects the first element's count in a metrics array. Leave the pointer empty for a numeric root. Use a separate series when the source, unit or threshold changes.
 
 Remote checks run on creation and daily while the app is running. **Check now** queues an extra request. Allow only public addresses without credentials. The worker retains the previous reading on error, retries and reports failures in Activity. A change records a timestamp and reference. The first active reading and subsequent crossings trigger events. Repeated equal values are ignored. The latest 12 changes are displayed. These readings prompt review and never change the evidence count.
+
+## 12 · Reassessment
+
+**Strategy → Review** compares each goal with its last checkpoint. A first review is due immediately. Marking it reviewed sets a seven-day interval. **Tomorrow** defers unchanged inputs to the next Lima day. Relevant changes break either interval. Open the corresponding workspace to inspect a cause or preview a rebuild of that goal. Accepting a plan, approving evidence, adjusting time and marking a review are separate actions.
+
+Triggers include the accepted source revision, changed monitored text, new matches, a changed decision or weekly outcome, an opportunity edit, an indicator crossing or clearing its threshold, protected limits, measured outcomes, pin conflicts and balances relevant to a comparison or linked wealth target. A sensitivity check flags decisions that would lose support if high bias-risk records were omitted. It never silently removes evidence. Rebuilding unchanged values does not trigger another review.
+
+Checks run locally when the workspace loads and on an open Roadmap or Week every minute while visible. Open Review again or press Refresh for a fresh report. This works after a restart without a hosted scheduler. Checkpoints store fingerprints of the relevant inputs. An action on a stale review fails and the goal remains pending. The app never switches on intensive mode, accepts an opportunity, contacts a provider or moves money during reassessment.

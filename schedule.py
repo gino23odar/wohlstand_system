@@ -12,7 +12,7 @@ class Task:
     after: tuple[str, ...] = ()
 
 
-def schedule(tasks, windows, *, done=(), pins=None, rank=None, budget=None, focus=None):
+def schedule(tasks, windows, *, done=(), pins=None, rank=None, budget=None, focus=None, today_window=None):
     """Return proposed blocks, backlog and conflicts. An invalid pin needs review."""
     tasks, windows, pins = list(tasks), sorted(windows), dict(pins or {})
     if budget is not None and (type(budget) is not int or budget < 0):
@@ -34,24 +34,32 @@ def schedule(tasks, windows, *, done=(), pins=None, rank=None, budget=None, focu
         if key in done:
             continue
         t = lookup.get(key)
+        duration = t.minutes if t else 0
+        # Keep a session already in progress until its original end. Only the
+        # unelapsed minutes consume rolling capacity. A changed window still wins.
+        if t and type(start) is int and today_window:
+            opens, now, closes = today_window
+            if opens <= start < now < start + duration <= closes:
+                duration -= now - start
+                start = now
         if not t:
             reasons[key] = "This task is no longer on the active plan"
         elif not set(t.after) <= done:
             reasons[key] = "Finish prerequisites first"
-        elif type(start) is not int or not any(s <= start and start+t.minutes <= e for s,e in windows):
+        elif type(start) is not int or not any(s <= start and start+duration <= e for s,e in windows):
             reasons[key] = "Outside remaining availability"
         elif t.minutes > limits.get(start // 1440, 1440):
             reasons[key] = "Longer than the day's focus limit"
-        elif any(start < e and s < start+t.minutes for s,e,_ in blocks):
+        elif any(start < e and s < start+duration for s,e,_ in blocks):
             reasons[key] = "Overlaps another commitment"
-        elif t.minutes > remaining:
+        elif duration > remaining:
             reasons[key] = "Exceeds the remaining weekly budget"
         if key in reasons:
             conflicts.append(key)
             continue
-        blocks.append((start, start + t.minutes, key))
+        blocks.append((start, start + duration, key))
         pending.remove(key)
-        remaining -= t.minutes
+        remaining -= duration
     if conflicts and focus is None:
         # Preserve conservative behavior for standalone scheduler users.
         return dict(blocks=sorted(blocks), backlog=sorted(pending), conflicts=conflicts)

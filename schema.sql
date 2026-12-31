@@ -121,3 +121,9 @@ CREATE TABLE IF NOT EXISTS reading(
  origin TEXT NOT NULL, active INTEGER NOT NULL, crossed INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS reading_history ON reading(item,id DESC);
+
+CREATE TABLE IF NOT EXISTS review_state(
+  branch TEXT PRIMARY KEY, version INTEGER NOT NULL, action TEXT NOT NULL,
+  due TEXT NOT NULL, snapshot TEXT NOT NULL CHECK(json_valid(snapshot))
+);
+CREATE INDEX IF NOT EXISTS catalog_version ON catalog(scope,run_id DESC);
